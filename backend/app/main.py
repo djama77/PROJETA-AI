@@ -6,6 +6,7 @@ from . import models, domain_models
 from .database import Base, engine
 from .routers.projects import router as projects_router
 from .routers.domain import router as domain_router
+from .routers.dashboard import router as dashboard_router
 
 
 @asynccontextmanager
@@ -38,3 +39,4 @@ def health():
 
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(domain_router, prefix="/api/v1")
+app.include_router(dashboard_router, prefix="/api/v1")
