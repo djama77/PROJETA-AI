@@ -13,6 +13,30 @@ def ensure_project(db: Session, project_id: int):
     if db.get(Project, project_id) is None:
         raise HTTPException(status_code=404, detail="Projet introuvable")
 
+
+def ensure_objective_in_project(db: Session, objective_id: int, project_id: int):
+    objective = db.scalar(
+        select(ProjectObjective).where(
+            ProjectObjective.id == objective_id,
+            ProjectObjective.project_id == project_id,
+        )
+    )
+    if objective is None:
+        raise HTTPException(status_code=404, detail="Objectif introuvable dans ce projet")
+    return objective
+
+
+def ensure_activity_in_project(db: Session, activity_id: int, project_id: int):
+    activity = db.scalar(
+        select(ProjectActivity).where(
+            ProjectActivity.id == activity_id,
+            ProjectActivity.project_id == project_id,
+        )
+    )
+    if activity is None:
+        raise HTTPException(status_code=404, detail="Activité introuvable dans ce projet")
+    return activity
+
 def record(db: Session, project_id: int, entity: str, entity_id: int, action: str, actor: str = "system", details: str | None = None):
     db.add(AuditEvent(project_id=project_id, entity_type=entity, entity_id=entity_id, action=action, actor=actor, details=details))
 
@@ -36,8 +60,8 @@ def list_activities(project_id: int, db: Session = Depends(get_db)):
 @router.post("/activities", status_code=201)
 def create_activity(payload: ActivityIn, db: Session = Depends(get_db)):
     ensure_project(db, payload.project_id)
-    if payload.objective_id and db.get(ProjectObjective, payload.objective_id) is None:
-        raise HTTPException(404, "Objectif introuvable")
+    if payload.objective_id is not None:
+        ensure_objective_in_project(db, payload.objective_id, payload.project_id)
     item = ProjectActivity(**payload.model_dump())
     db.add(item); db.flush(); record(db, item.project_id, "activity", item.id, "created"); db.commit(); db.refresh(item)
     return item
@@ -57,8 +81,8 @@ def _budget_totals(items):
 @router.post("/budget-lines", status_code=201)
 def create_budget_line(payload: BudgetLineIn, db: Session = Depends(get_db)):
     ensure_project(db, payload.project_id)
-    if payload.activity_id and db.get(ProjectActivity, payload.activity_id) is None:
-        raise HTTPException(404, "Activité introuvable")
+    if payload.activity_id is not None:
+        ensure_activity_in_project(db, payload.activity_id, payload.project_id)
     item = BudgetLine(**payload.model_dump())
     db.add(item); db.flush(); record(db, item.project_id, "budget_line", item.id, "created"); db.commit(); db.refresh(item)
     return { "id": item.id, "project_id": item.project_id, "label": item.label, "quantity": item.quantity, "unit_cost": item.unit_cost, "currency": item.currency, "amount": round(item.quantity * item.unit_cost, 2), "status": item.status }
