@@ -13,18 +13,18 @@ branch_labels = None
 depends_on = None
 
 def upgrade():
-    # Create all newly introduced tables for a clean installation. Existing
-    # tables are left untouched by SQLAlchemy create_all and are altered below.
+    # Create newly introduced tables for a clean installation. Existing tables
+    # are left untouched by create_all and receive additive changes below.
     from app.database import Base
     from app import models, domain_models
     bind = op.get_bind()
     Base.metadata.create_all(bind=bind, checkfirst=True)
 
-    inspector = inspect(bind)
-    columns = {c["name"] for c in inspector.get_columns("projects")}
+    columns = {c["name"] for c in inspect(bind).get_columns("projects")}
     if "organization_id" not in columns:
-        op.add_column("projects", sa.Column("organization_id", sa.Integer(), nullable=True))
-        op.create_foreign_key("fk_projects_organization_id", "projects", "organizations", ["organization_id"], ["id"], ondelete="RESTRICT")
+        with op.batch_alter_table("projects") as batch:
+            batch.add_column(sa.Column("organization_id", sa.Integer(), nullable=True))
+            batch.create_foreign_key("fk_projects_organization_id", "organizations", ["organization_id"], ["id"], ondelete="RESTRICT")
         op.create_index("ix_projects_organization_id", "projects", ["organization_id"])
         result = bind.execute(text("SELECT id FROM organizations WHERE name = :name"), {"name": "Organisation historique PROJETA AI"}).first()
         if result is None:
@@ -38,8 +38,9 @@ def upgrade():
 
     columns = {c["name"] for c in inspect(bind).get_columns("projects")}
     if "created_by_user_id" not in columns:
-        op.add_column("projects", sa.Column("created_by_user_id", sa.Integer(), nullable=True))
-        op.create_foreign_key("fk_projects_created_by_user_id", "projects", "users", ["created_by_user_id"], ["id"], ondelete="RESTRICT")
+        with op.batch_alter_table("projects") as batch:
+            batch.add_column(sa.Column("created_by_user_id", sa.Integer(), nullable=True))
+            batch.create_foreign_key("fk_projects_created_by_user_id", "users", ["created_by_user_id"], ["id"], ondelete="RESTRICT")
         op.create_index("ix_projects_created_by_user_id", "projects", ["created_by_user_id"])
 
 def downgrade():
@@ -47,9 +48,11 @@ def downgrade():
     columns = {c["name"] for c in inspect(bind).get_columns("projects")}
     if "created_by_user_id" in columns:
         op.drop_index("ix_projects_created_by_user_id", table_name="projects")
-        op.drop_constraint("fk_projects_created_by_user_id", "projects", type_="foreignkey")
-        op.drop_column("projects", "created_by_user_id")
+        with op.batch_alter_table("projects") as batch:
+            batch.drop_constraint("fk_projects_created_by_user_id", type_="foreignkey")
+            batch.drop_column("created_by_user_id")
     if "organization_id" in columns:
         op.drop_index("ix_projects_organization_id", table_name="projects")
-        op.drop_constraint("fk_projects_organization_id", "projects", type_="foreignkey")
-        op.drop_column("projects", "organization_id")
+        with op.batch_alter_table("projects") as batch:
+            batch.drop_constraint("fk_projects_organization_id", type_="foreignkey")
+            batch.drop_column("organization_id")
