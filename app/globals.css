@@ -23,3 +23,26 @@
 .login-help{font-size:10px;line-height:1.6;color:#929bad;margin:20px 0 0}
 .login-footer{border-top:1px solid var(--line);padding-top:16px;margin-top:24px;color:#a0a8b6;font-size:9px}
 @media(max-width:760px){.user-email{display:none}.login-card{padding:26px 22px}}
+
+
+/* Lot 3 — portefeuille et cycle de vie */
+.portfolio-toolbar{display:flex;align-items:center;gap:10px;margin:17px 0 4px}
+.portfolio-toolbar input,.portfolio-toolbar select,.transition-controls input,.transition-controls select{border:1px solid var(--line);border-radius:8px;background:#fff;color:#536077;padding:10px 11px;font-size:10px;outline:none}
+.portfolio-toolbar input{flex:1;min-width:180px}
+.portfolio-toolbar select{min-width:170px}
+.portfolio-toolbar span{font-size:9px;color:#929bad;white-space:nowrap}
+.portfolio-card{align-items:flex-start}
+.portfolio-card .project-main>p{margin-top:7px}
+.portfolio-card .project-main>p strong{color:#5d50bd;font-weight:700}
+.transition-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.transition-controls input{flex:1;min-width:180px}
+.transition-controls select{min-width:140px}
+.transition-controls button{padding:9px 11px;white-space:nowrap}
+.transition-controls button:disabled{opacity:.6;cursor:wait}
+@media(max-width:760px){.portfolio-toolbar{align-items:stretch;flex-direction:column}.portfolio-toolbar input,.portfolio-toolbar select{width:100%}.portfolio-toolbar span{align-self:flex-end}.transition-controls{align-items:stretch;flex-direction:column}.transition-controls input,.transition-controls select{width:100%}}
+
+.history-toggle-row{margin-top:8px}
+.history-panel{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#fafaff;border:1px solid #eeecff;border-radius:9px;padding:12px;margin-top:8px}
+.history-panel strong{display:block;font-size:10px;color:#4f5c73;margin-bottom:7px}
+.history-panel p{font-size:9px;line-height:1.55;color:#7e899d;margin:5px 0}
+@media(max-width:760px){.history-panel{grid-template-columns:1fr}}

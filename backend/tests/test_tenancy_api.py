@@ -223,3 +223,136 @@ def test_viewer_can_read_own_project_but_cannot_create_project(secured_client):
     assert create.status_code == 403
     foreign_project = client.get(f"/api/v1/projects/{ids['project_b']}", headers=headers)
     assert foreign_project.status_code == 404
+
+
+def test_project_creation_assigns_reference_and_initial_version(secured_client):
+    client, token, _ids = secured_client
+    response = client.post(
+        "/api/v1/projects",
+        json={"title": "Projet portefeuille", "sector": "Education", "stage": "idee"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert response.status_code == 201
+    project = response.json()
+    assert project["reference_code"].startswith("PRJ-")
+    assert project["version_number"] == 1
+    versions = client.get(
+        f"/api/v1/projects/{project['id']}/versions",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert versions.status_code == 200
+    assert len(versions.json()) == 1
+    assert versions.json()[0]["change_summary"] == "Création du projet"
+
+
+def test_project_update_creates_version_and_rejects_stale_version(secured_client):
+    client, token, _ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post(
+        "/api/v1/projects",
+        json={"title": "Projet versionné"},
+        headers=headers,
+    )
+    project = created.json()
+    updated = client.patch(
+        f"/api/v1/projects/{project['id']}",
+        json={"title": "Projet versionné modifié", "expected_version": 1, "change_summary": "Correction du titre"},
+        headers=headers,
+    )
+    assert updated.status_code == 200
+    assert updated.json()["version_number"] == 2
+    stale = client.patch(
+        f"/api/v1/projects/{project['id']}",
+        json={"title": "Modification obsolète", "expected_version": 1},
+        headers=headers,
+    )
+    assert stale.status_code == 409
+    versions = client.get(f"/api/v1/projects/{project['id']}/versions", headers=headers)
+    assert len(versions.json()) == 2
+
+
+def test_project_lifecycle_only_allows_validated_transitions(secured_client):
+    client, token, _ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post("/api/v1/projects", json={"title": "Projet cycle de vie"}, headers=headers)
+    project_id = created.json()["id"]
+
+    moved = client.post(
+        f"/api/v1/projects/{project_id}/transition",
+        json={"to_stage": "diagnostic", "reason": "Le cadrage initial est terminé."},
+        headers=headers,
+    )
+    assert moved.status_code == 200
+    assert moved.json()["stage"] == "diagnostic"
+    assert moved.json()["version_number"] == 2
+
+    forbidden = client.post(
+        f"/api/v1/projects/{project_id}/transition",
+        json={"to_stage": "cloture", "reason": "Tentative de saut d'étapes non autorisée."},
+        headers=headers,
+    )
+    assert forbidden.status_code == 409
+
+    history = client.get(f"/api/v1/projects/{project_id}/lifecycle", headers=headers)
+    assert history.status_code == 200
+    assert len(history.json()) == 1
+    assert history.json()[0]["from_stage"] == "idee"
+    assert history.json()[0]["to_stage"] == "diagnostic"
+
+
+def test_portfolio_is_filtered_by_organization_and_stage(secured_client):
+    client, token, _ids = secured_client
+    response = client.get("/api/v1/projects/portfolio?stage=idee", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert data["counts_by_stage"] == {"idee": 1}
+    assert all(item["title"] == "Projet A" for item in data["items"])
+
+
+def test_project_beyond_idea_cannot_be_physically_deleted(secured_client):
+    client, token, _ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post("/api/v1/projects", json={"title": "Projet non supprimable"}, headers=headers)
+    project_id = created.json()["id"]
+    moved = client.post(
+        f"/api/v1/projects/{project_id}/transition",
+        json={"to_stage": "diagnostic", "reason": "Le diagnostic démarre officiellement."},
+        headers=headers,
+    )
+    assert moved.status_code == 200
+    deleted = client.delete(f"/api/v1/projects/{project_id}", headers=headers)
+    assert deleted.status_code == 409
+
+
+def test_project_transition_requires_project_manager_role(secured_client):
+    client, _token, ids = secured_client
+    with client.app.state.testing_session() as db:
+        membership = db.query(Membership).filter(Membership.user_id == ids["user_a"]).one()
+        membership.role = "viewer"
+        db.commit()
+    viewer_token = create_access_token(ids["user_a"], ids["org_a"], "admin")
+    response = client.post(
+        f"/api/v1/projects/{ids['project_a']}/transition",
+        json={"to_stage": "diagnostic", "reason": "Passage en diagnostic demandé."},
+        headers={"Authorization": f"Bearer {viewer_token}"},
+    )
+    assert response.status_code == 403
+
+
+def test_foreign_organization_cannot_read_project_version_or_lifecycle_history(secured_client):
+    client, token, ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get(f"/api/v1/projects/{ids['project_b']}/versions", headers=headers).status_code == 404
+    assert client.get(f"/api/v1/projects/{ids['project_b']}/lifecycle", headers=headers).status_code == 404
+
+
+def test_portfolio_search_and_pagination_are_scoped_to_organization(secured_client):
+    client, token, _ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.get("/api/v1/projects/portfolio?q=Projet%20A&limit=1&offset=0", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["title"] == "Projet A"

@@ -9,11 +9,27 @@ type Project = {
   sector: string;
   location: string;
   stage: string;
+  stageCode: string;
+  referenceCode: string;
+  versionNumber: number;
   progress: number;
   updated: string;
 };
 
 const initialProjects: Project[] = [];
+const stageLabels: Record<string, string> = {
+  idee: "Idée", diagnostic: "Diagnostic", conception: "Conception",
+  planification: "Planification", mise_en_oeuvre: "Mise en œuvre",
+  suspendu: "Suspendu", cloture: "Clôturé", annule: "Annulé"
+};
+const nextStages: Record<string, string[]> = {
+  idee: ["diagnostic", "annule"], diagnostic: ["idee", "conception", "suspendu", "annule"],
+  conception: ["diagnostic", "planification", "suspendu", "annule"],
+  planification: ["conception", "mise_en_oeuvre", "suspendu", "annule"],
+  mise_en_oeuvre: ["planification", "suspendu", "cloture"],
+  suspendu: ["diagnostic", "conception", "planification", "mise_en_oeuvre", "annule"],
+  cloture: [], annule: []
+};
 
 const navigation = [
   { group: "ESPACE DE TRAVAIL", items: [{ label: "Tableau de bord", icon: "⌂" }, { label: "Mes projets", icon: "▦" }, { label: "Bibliothèque documentaire", icon: "▤" }] },
@@ -42,6 +58,13 @@ export default function Home() {
   const [projectName, setProjectName] = useState("");
   const [projectSector, setProjectSector] = useState("");
   const [notice, setNotice] = useState("");
+  const [portfolioSearch, setPortfolioSearch] = useState("");
+  const [portfolioStage, setPortfolioStage] = useState("all");
+  const [transitionTargets, setTransitionTargets] = useState<Record<number, string>>({});
+  const [transitionReasons, setTransitionReasons] = useState<Record<number, string>>({});
+  const [transitioningProjectId, setTransitioningProjectId] = useState<number | null>(null);
+  const [expandedProjectId, setExpandedProjectId] = useState<number | null>(null);
+  const [projectHistories, setProjectHistories] = useState<Record<number, { versions: Array<{ id: number; version_number: number; change_summary: string; created_at: string }>; lifecycle: Array<{ id: number; from_stage: string; to_stage: string; reason: string; created_at: string }> }>>({});
 
   useEffect(() => {
     let active = true;
@@ -52,13 +75,15 @@ export default function Home() {
         if (!sessionResponse.ok) throw new Error("Session non vérifiable.");
         const session = await sessionResponse.json();
         if (active) { setCurrentUser(session.user); setCurrentRole(session.role || "viewer"); }
-        const projectsResponse = await fetch("/api/projects", { cache: "no-store" });
+        const projectsResponse = await fetch("/api/projects/portfolio?limit=200", { cache: "no-store" });
         if (projectsResponse.status === 401) { router.replace("/login"); return; }
         if (!projectsResponse.ok) throw new Error("Impossible de charger les projets.");
-        const records = await projectsResponse.json();
-        if (active) setProjects(records.map((item: { id: number; title: string; sector?: string | null; location?: string | null; stage: string; updated_at: string }) => ({
+        const portfolio = await projectsResponse.json();
+        const records = Array.isArray(portfolio) ? portfolio : (portfolio.items || []);
+        if (active) setProjects(records.map((item: { id: number; title: string; reference_code?: string; version_number?: number; sector?: string | null; location?: string | null; stage: string; updated_at: string }) => ({
           id: item.id, name: item.title, sector: item.sector || "À préciser", location: item.location || "À définir",
-          stage: ({ idee: "Idée", diagnostic: "Diagnostic", conception: "Conception", planification: "Planification", mise_en_oeuvre: "Mise en œuvre", cloture: "Clôturé" } as Record<string, string>)[item.stage] || item.stage,
+          stageCode: item.stage, stage: stageLabels[item.stage] || item.stage,
+          referenceCode: item.reference_code || "—", versionNumber: item.version_number || 1,
           progress: 0, updated: new Date(item.updated_at).toLocaleDateString("fr-FR")
         })));
       } catch (error) {
@@ -95,7 +120,7 @@ export default function Home() {
       const data = await response.json().catch(() => ({}));
       if (response.status === 401) { router.replace("/login"); return; }
       if (!response.ok) throw new Error(data.detail || "La création du projet a échoué.");
-      setProjects(current => [{ id: data.id, name: data.title, sector: data.sector || "À préciser", location: data.location || "À définir", stage: "Idée", progress: 0, updated: new Date(data.updated_at).toLocaleDateString("fr-FR") }, ...current]);
+      setProjects(current => [{ id: data.id, name: data.title, sector: data.sector || "À préciser", location: data.location || "À définir", stageCode: data.stage, stage: stageLabels[data.stage] || data.stage, referenceCode: data.reference_code || "—", versionNumber: data.version_number || 1, progress: 0, updated: new Date(data.updated_at).toLocaleDateString("fr-FR") }, ...current]);
       setProjectName("");
       setProjectSector("");
       setShowForm(false);
@@ -104,6 +129,54 @@ export default function Home() {
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Erreur lors de la création du projet.");
     }
+  }
+
+  const visibleProjects = projects.filter(project =>
+    (portfolioStage === "all" || project.stageCode === portfolioStage) &&
+    (project.name.toLocaleLowerCase("fr").includes(portfolioSearch.toLocaleLowerCase("fr")) ||
+     project.referenceCode.toLocaleLowerCase("fr").includes(portfolioSearch.toLocaleLowerCase("fr")))
+  );
+
+  async function loadProjectHistory(projectId: number) {
+    if (expandedProjectId === projectId) { setExpandedProjectId(null); return; }
+    setExpandedProjectId(projectId);
+    if (projectHistories[projectId]) return;
+    try {
+      const response = await fetch("/api/projects/" + projectId + "/history", { cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) { router.replace("/login"); return; }
+      if (!response.ok) throw new Error(data.detail || "Impossible de charger l'historique.");
+      setProjectHistories(current => ({ ...current, [projectId]: data }));
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Erreur de chargement de l'historique.");
+    }
+  }
+
+  async function transitionProject(project: Project) {
+    const target = transitionTargets[project.id] || nextStages[project.stageCode]?.[0];
+    const reason = (transitionReasons[project.id] || "").trim();
+    if (!target || reason.length < 10) {
+      setNotice("Choisissez une étape autorisée et saisissez une justification d'au moins 10 caractères.");
+      return;
+    }
+    setTransitioningProjectId(project.id);
+    try {
+      const response = await fetch("/api/projects/transition", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ project_id: project.id, to_stage: target, reason })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) { router.replace("/login"); return; }
+      if (!response.ok) throw new Error(data.detail || "La transition a été refusée.");
+      setProjects(current => current.map(item => item.id === project.id ? {
+        ...item, stageCode: data.stage, stage: stageLabels[data.stage] || data.stage,
+        versionNumber: data.version_number, updated: new Date(data.updated_at).toLocaleDateString("fr-FR")
+      } : item));
+      setTransitionReasons(current => ({ ...current, [project.id]: "" }));
+      setNotice("Étape du projet mise à jour. Une nouvelle version et un événement d'historique ont été enregistrés.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Erreur lors de la transition.");
+    } finally { setTransitioningProjectId(null); }
   }
 
   return (
@@ -153,7 +226,7 @@ export default function Home() {
               <div className="module-grid">{modules.map(module => <button className="module-card" key={module.title} onClick={() => { setActive(module.title); setNotice(module.title + " : module planifié, pas encore développé."); }}><span className="module-icon">{module.icon}</span><span className="module-status">{module.status}</span><strong>{module.title}</strong><p>{module.text}</p><span className="module-arrow">Explorer →</span></button>)}</div>
             </>
           ) : active === "Mes projets" ? (
-            <><div className="welcome-row"><div><div className="eyebrow">GESTION DE VOTRE PORTEFEUILLE</div><h1>Mes projets</h1><p className="subtitle">Centralisez vos idées et vos dossiers de conception.</p></div>{["admin", "project_manager", "editor"].includes(currentRole) && <button className="primary-button" onClick={() => setShowForm(true)}>＋ Nouveau projet</button>}</div>{notice && <div className="notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}<div className="project-list full-list">{loadingProjects ? <p className="empty-projects">Chargement des projets…</p> : projects.length === 0 ? <p className="empty-projects">Aucun projet enregistré pour le moment.</p> : projects.map(project => <article className="project-card" key={project.id}><div className="project-symbol">{project.name.charAt(0).toUpperCase()}</div><div className="project-main"><div className="project-title-line"><h3>{project.name}</h3><span className={"stage stage-" + project.stage.toLowerCase()}>{project.stage}</span></div><p>{project.sector} <span>·</span> {project.location}</p><div className="progress-line"><span style={{ width: project.progress + "%" }} /></div><small>{project.progress}% de progression <em>{project.updated}</em></small></div></article>)}</div></>
+            <><div className="welcome-row"><div><div className="eyebrow">GESTION DE VOTRE PORTEFEUILLE</div><h1>Portefeuille de projets</h1><p className="subtitle">Suivez les dossiers, leurs références, leurs versions et leurs étapes de validation.</p></div>{["admin", "project_manager", "editor"].includes(currentRole) && <button className="primary-button" onClick={() => setShowForm(true)}>＋ Nouveau projet</button>}</div>{notice && <div className="notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}<div className="portfolio-toolbar"><input aria-label="Rechercher un projet" value={portfolioSearch} onChange={event => setPortfolioSearch(event.target.value)} placeholder="Rechercher par nom ou référence…" /><select aria-label="Filtrer par étape" value={portfolioStage} onChange={event => setPortfolioStage(event.target.value)}><option value="all">Toutes les étapes</option>{Object.entries(stageLabels).map(([code, label]) => <option key={code} value={code}>{label}</option>)}</select><span>{visibleProjects.length} projet(s) affiché(s)</span></div><div className="project-list full-list">{loadingProjects ? <p className="empty-projects">Chargement du portefeuille…</p> : visibleProjects.length === 0 ? <p className="empty-projects">Aucun projet ne correspond à votre recherche.</p> : visibleProjects.map(project => <article className="project-card portfolio-card" key={project.id}><div className="project-symbol">{project.name.charAt(0).toUpperCase()}</div><div className="project-main"><div className="project-title-line"><h3>{project.name}</h3><span className={"stage stage-" + project.stageCode}>{project.stage}</span></div><p><strong>{project.referenceCode}</strong> · {project.sector} · {project.location} · Version {project.versionNumber}</p><small>Dernière mise à jour : {project.updated}</small>{["admin", "project_manager"].includes(currentRole) && nextStages[project.stageCode]?.length > 0 && <div className="transition-controls"><select aria-label={"Nouvelle étape pour " + project.name} value={transitionTargets[project.id] || nextStages[project.stageCode][0]} onChange={event => setTransitionTargets(current => ({ ...current, [project.id]: event.target.value }))}>{nextStages[project.stageCode].map(code => <option key={code} value={code}>{stageLabels[code]}</option>)}</select><input aria-label={"Justification pour " + project.name} value={transitionReasons[project.id] || ""} onChange={event => setTransitionReasons(current => ({ ...current, [project.id]: event.target.value }))} placeholder="Justification obligatoire (10 caractères min.)" /><button className="secondary-button" disabled={transitioningProjectId === project.id} onClick={() => transitionProject(project)}>{transitioningProjectId === project.id ? "Enregistrement…" : "Valider l'étape"}</button></div>}<div className="history-toggle-row"><button className="text-button" onClick={() => loadProjectHistory(project.id)}>{expandedProjectId === project.id ? "Masquer l'historique" : "Voir les versions et l'historique"} ↓</button></div>{expandedProjectId === project.id && <div className="history-panel">{!projectHistories[project.id] ? <p>Chargement de l'historique…</p> : <><div><strong>Versions du projet</strong>{projectHistories[project.id].versions.length === 0 ? <p>Aucune version disponible.</p> : projectHistories[project.id].versions.map(version => <p key={version.id}>V{version.version_number} · {version.change_summary} · {new Date(version.created_at).toLocaleDateString("fr-FR")}</p>)}</div><div><strong>Historique des étapes</strong>{projectHistories[project.id].lifecycle.length === 0 ? <p>Aucune transition enregistrée.</p> : projectHistories[project.id].lifecycle.map(event => <p key={event.id}>{stageLabels[event.from_stage] || event.from_stage} → {stageLabels[event.to_stage] || event.to_stage} · {event.reason} · {new Date(event.created_at).toLocaleDateString("fr-FR")}</p>)}</div></>}</div>}</div></article>)}</div></>
           ) : (
             <div className="coming-panel"><span className="coming-icon">✦</span><div className="eyebrow">MODULE EN PRÉPARATION</div><h1>{active}</h1><p>Cette fonctionnalité figure dans le cahier des charges de PROJETA AI. Elle sera développée progressivement, avec les règles méthodologiques, les contrôles de cohérence et les références documentaires nécessaires.</p><button className="secondary-button" onClick={() => setActive("Tableau de bord")}>← Retour au tableau de bord</button></div>
           )}
