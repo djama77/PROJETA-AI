@@ -29,13 +29,22 @@ def hash_password(password: str) -> str:
 
 def verify_password(password: str, encoded: str) -> bool:
     try:
-        algorithm, iterations, salt_text, digest_text = encoded.split("$", 3)
-        if algorithm != "pbkdf2_sha256": return False
+        algorithm, iterations_text, salt_text, digest_text = encoded.split("$", 3)
+        if algorithm != "pbkdf2_sha256":
+            return False
+        iterations = int(iterations_text)
+        # Bound work factors loaded from the database to prevent malformed hashes
+        # from turning login verification into an unbounded CPU operation.
+        if not 100_000 <= iterations <= 1_000_000:
+            return False
         salt = base64.urlsafe_b64decode(salt_text.encode())
         expected = base64.urlsafe_b64decode(digest_text.encode())
-        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, int(iterations))
+        if len(salt) != 16 or len(expected) != hashlib.sha256().digest_size:
+            return False
+        actual = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
         return hmac.compare_digest(actual, expected)
-    except (ValueError, TypeError): return False
+    except (ValueError, TypeError):
+        return False
 
 def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
