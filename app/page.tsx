@@ -35,6 +35,7 @@ export default function Home() {
   const router = useRouter();
   const [projects, setProjects] = useState(initialProjects);
   const [currentUser, setCurrentUser] = useState<{ full_name: string; email: string } | null>(null);
+  const [currentRole, setCurrentRole] = useState("viewer");
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [active, setActive] = useState("Tableau de bord");
   const [showForm, setShowForm] = useState(false);
@@ -50,7 +51,7 @@ export default function Home() {
         if (sessionResponse.status === 401) { router.replace("/login"); return; }
         if (!sessionResponse.ok) throw new Error("Session non vérifiable.");
         const session = await sessionResponse.json();
-        if (active) setCurrentUser(session.user);
+        if (active) { setCurrentUser(session.user); setCurrentRole(session.role || "viewer"); }
         const projectsResponse = await fetch("/api/projects", { cache: "no-store" });
         if (projectsResponse.status === 401) { router.replace("/login"); return; }
         if (!projectsResponse.ok) throw new Error("Impossible de charger les projets.");
@@ -131,7 +132,7 @@ export default function Home() {
         <div className="page-content">
           {active === "Tableau de bord" ? (
             <>
-              <div className="welcome-row"><div><div className="eyebrow">VOTRE ESPACE PROJET</div><h1>Bonjour et bienvenue <span>✦</span></h1><p className="subtitle">Transformez vos idées en projets structurés, planifiés et mesurables.</p></div><button className="primary-button" onClick={() => setShowForm(true)}><span>＋</span> Nouveau projet</button></div>
+              <div className="welcome-row"><div><div className="eyebrow">VOTRE ESPACE PROJET</div><h1>Bonjour et bienvenue <span>✦</span></h1><p className="subtitle">Transformez vos idées en projets structurés, planifiés et mesurables.</p></div>{["admin", "project_manager", "editor"].includes(currentRole) && <button className="primary-button" onClick={() => setShowForm(true)}><span>＋</span> Nouveau projet</button>}</div>
               {notice && <div className="notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}
               <div className="stats-grid">
                 <article className="stat-card"><div className="stat-top"><span>Projets dans l'espace</span><span className="stat-icon violet">▦</span></div><strong>{total.toString().padStart(2, "0")}</strong><small>Projets enregistrés dans votre organisation</small></article>
@@ -147,7 +148,7 @@ export default function Home() {
               <div className="module-grid">{modules.map(module => <button className="module-card" key={module.title} onClick={() => { setActive(module.title); setNotice(module.title + " : module planifié, pas encore développé."); }}><span className="module-icon">{module.icon}</span><span className="module-status">{module.status}</span><strong>{module.title}</strong><p>{module.text}</p><span className="module-arrow">Explorer →</span></button>)}</div>
             </>
           ) : active === "Mes projets" ? (
-            <><div className="welcome-row"><div><div className="eyebrow">GESTION DE VOTRE PORTEFEUILLE</div><h1>Mes projets</h1><p className="subtitle">Centralisez vos idées et vos dossiers de conception.</p></div><button className="primary-button" onClick={() => setShowForm(true)}>＋ Nouveau projet</button></div>{notice && <div className="notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}<div className="project-list full-list">{loadingProjects ? <p className="empty-projects">Chargement des projets…</p> : projects.length === 0 ? <p className="empty-projects">Aucun projet enregistré pour le moment.</p> : projects.map(project => <article className="project-card" key={project.id}><div className="project-symbol">{project.name.charAt(0).toUpperCase()}</div><div className="project-main"><div className="project-title-line"><h3>{project.name}</h3><span className={"stage stage-" + project.stage.toLowerCase()}>{project.stage}</span></div><p>{project.sector} <span>·</span> {project.location}</p><div className="progress-line"><span style={{ width: project.progress + "%" }} /></div><small>{project.progress}% de progression <em>{project.updated}</em></small></div></article>)}</div></>
+            <><div className="welcome-row"><div><div className="eyebrow">GESTION DE VOTRE PORTEFEUILLE</div><h1>Mes projets</h1><p className="subtitle">Centralisez vos idées et vos dossiers de conception.</p></div>{["admin", "project_manager", "editor"].includes(currentRole) && <button className="primary-button" onClick={() => setShowForm(true)}>＋ Nouveau projet</button>}</div>{notice && <div className="notice">{notice}<button onClick={() => setNotice("")}>×</button></div>}<div className="project-list full-list">{loadingProjects ? <p className="empty-projects">Chargement des projets…</p> : projects.length === 0 ? <p className="empty-projects">Aucun projet enregistré pour le moment.</p> : projects.map(project => <article className="project-card" key={project.id}><div className="project-symbol">{project.name.charAt(0).toUpperCase()}</div><div className="project-main"><div className="project-title-line"><h3>{project.name}</h3><span className={"stage stage-" + project.stage.toLowerCase()}>{project.stage}</span></div><p>{project.sector} <span>·</span> {project.location}</p><div className="progress-line"><span style={{ width: project.progress + "%" }} /></div><small>{project.progress}% de progression <em>{project.updated}</em></small></div></article>)}</div></>
           ) : (
             <div className="coming-panel"><span className="coming-icon">✦</span><div className="eyebrow">MODULE EN PRÉPARATION</div><h1>{active}</h1><p>Cette fonctionnalité figure dans le cahier des charges de PROJETA AI. Elle sera développée progressivement, avec les règles méthodologiques, les contrôles de cohérence et les références documentaires nécessaires.</p><button className="secondary-button" onClick={() => setActive("Tableau de bord")}>← Retour au tableau de bord</button></div>
           )}
