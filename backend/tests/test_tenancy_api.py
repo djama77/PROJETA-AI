@@ -15,6 +15,7 @@ from app.models import Membership, Organization, Project, User
 from app.routers.projects import router as projects_router
 from app.routers.domain import router as domain_router
 from app.routers.dashboard import router as dashboard_router
+from app.routers.auth import router as auth_router
 from app.security import create_access_token
 
 
@@ -82,6 +83,7 @@ def secured_client(monkeypatch):
     app.include_router(projects_router, prefix="/api/v1")
     app.include_router(domain_router, prefix="/api/v1")
     app.include_router(dashboard_router, prefix="/api/v1")
+    app.include_router(auth_router, prefix="/api/v1")
 
     def override_get_db():
         db = TestingSessionLocal()
@@ -162,3 +164,12 @@ def test_user_cannot_review_another_organizations_ai_proposal(secured_client):
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 404
+
+
+def test_logout_revokes_existing_access_token(secured_client):
+    client, token, _ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 200
+    logout = client.post("/api/v1/auth/logout", headers=headers)
+    assert logout.status_code == 204
+    assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
