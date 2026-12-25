@@ -38,11 +38,11 @@ def secured_client(monkeypatch):
 
         user_a = User(
             full_name="Lecteur A", email="lecteur-a@example.org",
-            password_hash=hash_password("MotDePasseTest-A-2026!"), organization_id=org_a.id, is_active=True,
+            password_hash="test-hash", organization_id=org_a.id, is_active=True,
         )
         user_b = User(
             full_name="Lecteur B", email="lecteur-b@example.org",
-            password_hash=hash_password("MotDePasseTest-B-2026!"), organization_id=org_b.id, is_active=True,
+            password_hash="test-hash", organization_id=org_b.id, is_active=True,
         )
         db.add_all([user_a, user_b])
         db.flush()
@@ -70,6 +70,8 @@ def secured_client(monkeypatch):
         db.commit()
 
         ids = {
+            "user_a": user_a.id,
+            "org_a": org_a.id,
             "project_a": project_a.id,
             "project_b": project_b.id,
             "objective_b": objective_b.id,
@@ -178,7 +180,11 @@ def test_logout_revokes_existing_access_token(secured_client):
 
 
 def test_login_returns_authenticated_account_and_role(secured_client):
-    client, _token, _ids = secured_client
+    client, _token, ids = secured_client
+    with client.app.state.testing_session() as db:
+        user = db.get(User, ids["user_a"])
+        user.password_hash = hash_password("MotDePasseTest-A-2026!")
+        db.commit()
     response = client.post(
         "/api/v1/auth/login",
         json={"email": "lecteur-a@example.org", "password": "MotDePasseTest-A-2026!"},
@@ -201,11 +207,11 @@ def test_viewer_can_read_own_project_but_cannot_create_project(secured_client):
 
     # Change the authoritative database membership role, not a client-supplied role.
     with client.app.state.testing_session() as db:
-        membership = db.query(Membership).filter(Membership.user_id == 1).one()
+        membership = db.query(Membership).filter(Membership.user_id == ids["user_a"]).one()
         membership.role = "viewer"
         db.commit()
 
-    viewer_token = create_access_token(1, 1, "admin")
+    viewer_token = create_access_token(ids["user_a"], ids["org_a"], "admin")
     headers = {"Authorization": f"Bearer {viewer_token}"}
     own_project = client.get(f"/api/v1/projects/{ids['project_a']}", headers=headers)
     assert own_project.status_code == 200
