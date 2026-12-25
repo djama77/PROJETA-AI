@@ -4,7 +4,7 @@
 
 PROJETA AI est un projet indépendant visant à accompagner les utilisateurs dans la conception méthodique de projets, depuis l'identification d'un problème jusqu'à la préparation des outils de planification, de budgétisation et de suivi-évaluation.
 
-> **Statut :** phase de cadrage et de construction du socle documentaire. Aucune fonctionnalité applicative n'est encore déclarée comme opérationnelle.
+> **Statut :** prototype en développement. Le socle d'authentification, les rôles, l'isolation des organisations et l'espace projets sont intégrés dans `main`. Le portefeuille et le cycle de vie V3 sont en cours de validation sur une branche dédiée. Les fonctions métier non encore livrées restent indiquées comme telles.
 
 ## Objectif
 
@@ -33,6 +33,15 @@ Transformer les fondements de la gestion de projet en un parcours guidé, cohér
 10. Gouvernance, responsabilités et matrice RACI.
 11. Suivi-évaluation et tableaux de bord.
 12. Génération de livrables professionnels.
+
+## Fonctionnalités déjà intégrées dans le dépôt
+
+- Connexion et déconnexion avec révocation de session côté API.
+- Gestion des comptes, organisations et rôles, avec filtrage des données par organisation.
+- Espace de travail protégé et liste/création de projets connectées à l'API.
+- Les modules de diagnostic, cadre logique, planification, budget, suivi-évaluation et génération documentaire restent à développer.
+
+Les fonctionnalités intégrées sont un prototype technique et ne constituent pas une homologation de sécurité ou une validation de production.
 
 ## Structure du dépôt
 
