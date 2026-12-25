@@ -42,3 +42,19 @@ def test_token_signature_rejects_tampering(monkeypatch):
 )
 def test_password_verification_rejects_malformed_or_unsafe_hashes(encoded):
     assert not verify_password("any-password", encoded)
+
+
+def test_login_throttle_blocks_after_five_failures_and_can_reset():
+    from app.security import login_retry_after, record_login_failure, reset_login_failures
+
+    client_key = "test-client-throttle"
+    reset_login_failures(client_key)
+    try:
+        assert login_retry_after(client_key) == 0
+        for _ in range(5):
+            record_login_failure(client_key)
+        assert login_retry_after(client_key) > 0
+        reset_login_failures(client_key)
+        assert login_retry_after(client_key) == 0
+    finally:
+        reset_login_failures(client_key)
