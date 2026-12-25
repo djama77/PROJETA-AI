@@ -1,6 +1,7 @@
 """Authentication primitives for PROJETA AI."""
 from __future__ import annotations
-import base64, hashlib, hmac, json, os, secrets, time
+import base64, hashlib, hmac, json, os, secrets, time, threading
+from collections import deque
 from typing import Any
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -13,6 +14,49 @@ _ALGORITHM = "HS256"
 _ITERATIONS = 310_000
 _TOKEN_TTL_SECONDS = int(os.getenv("PROJETA_TOKEN_TTL_SECONDS", "3600"))
 _bearer = HTTPBearer(auto_error=False)
+
+_LOGIN_MAX_ATTEMPTS = int(os.getenv("PROJETA_LOGIN_MAX_ATTEMPTS", "5"))
+_LOGIN_WINDOW_SECONDS = int(os.getenv("PROJETA_LOGIN_WINDOW_SECONDS", "900"))
+_login_failures: dict[str, deque[float]] = {}
+_login_lock = threading.Lock()
+
+
+def login_retry_after(client_key: str) -> int:
+    """Return remaining lockout seconds for a client key, or zero when allowed.
+
+    This in-process limiter is suitable for the single-instance local deployment.
+    Multi-worker or multi-instance deployments must enforce an equivalent limit
+    at a shared gateway or with shared storage.
+    """
+    now = time.monotonic()
+    with _login_lock:
+        expired_keys = []
+        for key, attempts in _login_failures.items():
+            while attempts and now - attempts[0] >= _LOGIN_WINDOW_SECONDS:
+                attempts.popleft()
+            if not attempts:
+                expired_keys.append(key)
+        for key in expired_keys:
+            _login_failures.pop(key, None)
+        attempts = _login_failures.get(client_key, deque())
+        if len(attempts) < _LOGIN_MAX_ATTEMPTS:
+            return 0
+        return max(1, int(_LOGIN_WINDOW_SECONDS - (now - attempts[0])))
+
+
+def record_login_failure(client_key: str) -> None:
+    now = time.monotonic()
+    with _login_lock:
+        attempts = _login_failures.setdefault(client_key, deque())
+        while attempts and now - attempts[0] >= _LOGIN_WINDOW_SECONDS:
+            attempts.popleft()
+        attempts.append(now)
+
+
+def reset_login_failures(client_key: str) -> None:
+    with _login_lock:
+        _login_failures.pop(client_key, None)
+
 
 def _secret() -> bytes:
     value = os.getenv("PROJETA_SECRET_KEY", "")
