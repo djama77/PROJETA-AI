@@ -65,5 +65,4 @@ class AIProposalIn(BaseModel):
 
 class AIReviewIn(BaseModel):
     decision: str = Field(pattern="^(accepted|rejected)$")
-    reviewer: str = Field(min_length=2, max_length=200)
     comment: str | None = None
