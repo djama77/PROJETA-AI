@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
   const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "lax" as const,
     path: "/",
     maxAge: Number(data.expires_in) || 3600
   };
