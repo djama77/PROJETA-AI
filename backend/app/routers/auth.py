@@ -11,7 +11,7 @@ from ..security import create_access_token, get_current_user, hash_password, req
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 def _token_response(user: User, role: str) -> dict:
-    return {"access_token": create_access_token(user.id, user.organization_id, role), "token_type": "bearer", "expires_in": int(os.getenv("PROJETA_TOKEN_TTL_SECONDS", "3600")), "user": user, "role": role}
+    return {"access_token": create_access_token(user.id, user.organization_id, role, user.token_version), "token_type": "bearer", "expires_in": int(os.getenv("PROJETA_TOKEN_TTL_SECONDS", "3600")), "user": user, "role": role}
 
 @router.post("/register-organization", response_model=TokenRead, status_code=status.HTTP_201_CREATED)
 def register_organization(payload: OrganizationRegister, db: Session = Depends(get_db)):
@@ -47,6 +47,14 @@ def login(payload: LoginInput, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserRead)
 def me(user: User = Depends(get_current_user)):
     return user
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+def logout(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    # Incrementing the version invalidates every previously issued access token
+    # for this account, including tokens on other devices.
+    user.token_version += 1
+    db.commit()
+    return None
 
 @router.post("/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)
 def create_user(payload: UserCreate, user: User = Depends(require_roles("admin")), db: Session = Depends(get_db)):
