@@ -16,7 +16,7 @@ from app.routers.projects import router as projects_router
 from app.routers.domain import router as domain_router
 from app.routers.dashboard import router as dashboard_router
 from app.routers.auth import router as auth_router
-from app.security import create_access_token
+from app.security import create_access_token, hash_password
 
 
 @pytest.fixture()
@@ -38,11 +38,11 @@ def secured_client(monkeypatch):
 
         user_a = User(
             full_name="Lecteur A", email="lecteur-a@example.org",
-            password_hash="test-hash", organization_id=org_a.id, is_active=True,
+            password_hash=hash_password("MotDePasseTest-A-2026!"), organization_id=org_a.id, is_active=True,
         )
         user_b = User(
             full_name="Lecteur B", email="lecteur-b@example.org",
-            password_hash="test-hash", organization_id=org_b.id, is_active=True,
+            password_hash=hash_password("MotDePasseTest-B-2026!"), organization_id=org_b.id, is_active=True,
         )
         db.add_all([user_a, user_b])
         db.flush()
@@ -70,6 +70,7 @@ def secured_client(monkeypatch):
         db.commit()
 
         ids = {
+            "project_a": project_a.id,
             "project_b": project_b.id,
             "objective_b": objective_b.id,
             "activity_b": activity_b.id,
@@ -93,6 +94,7 @@ def secured_client(monkeypatch):
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
+    app.state.testing_session = TestingSessionLocal
     with TestClient(app) as client:
         yield client, token_a, ids
 
@@ -173,3 +175,45 @@ def test_logout_revokes_existing_access_token(secured_client):
     logout = client.post("/api/v1/auth/logout", headers=headers)
     assert logout.status_code == 204
     assert client.get("/api/v1/auth/me", headers=headers).status_code == 401
+
+
+def test_login_returns_authenticated_account_and_role(secured_client):
+    client, _token, _ids = secured_client
+    response = client.post(
+        "/api/v1/auth/login",
+        json={"email": "lecteur-a@example.org", "password": "MotDePasseTest-A-2026!"},
+    )
+    assert response.status_code == 200
+    data = response.json()
+    assert data["user"]["email"] == "lecteur-a@example.org"
+    assert data["role"] == "admin"
+    profile = client.get(
+        "/api/v1/auth/me",
+        headers={"Authorization": f"Bearer {data['access_token']}"},
+    )
+    assert profile.status_code == 200
+    assert profile.json()["organization_id"] > 0
+
+
+def test_viewer_can_read_own_project_but_cannot_create_project(secured_client):
+    client, _token, ids = secured_client
+    from app.models import Membership
+
+    # Change the authoritative database membership role, not a client-supplied role.
+    with client.app.state.testing_session() as db:
+        membership = db.query(Membership).filter(Membership.user_id == 1).one()
+        membership.role = "viewer"
+        db.commit()
+
+    viewer_token = create_access_token(1, 1, "admin")
+    headers = {"Authorization": f"Bearer {viewer_token}"}
+    own_project = client.get(f"/api/v1/projects/{ids['project_a']}", headers=headers)
+    assert own_project.status_code == 200
+    create = client.post(
+        "/api/v1/projects",
+        json={"title": "Projet interdit", "stage": "idee"},
+        headers=headers,
+    )
+    assert create.status_code == 403
+    foreign_project = client.get(f"/api/v1/projects/{ids['project_b']}", headers=headers)
+    assert foreign_project.status_code == 404
