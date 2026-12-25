@@ -31,12 +31,14 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.json({ user: data.user, role: data.role });
-  response.cookies.set("projeta_session", data.access_token, {
+  const cookieOptions = {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
     maxAge: Number(data.expires_in) || 3600
-  });
+  };
+  response.cookies.set("projeta_session", data.access_token, cookieOptions);
+  response.cookies.set("projeta_role", String(data.role || "viewer"), cookieOptions);
   return response;
 }
