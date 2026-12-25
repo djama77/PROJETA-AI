@@ -166,10 +166,15 @@ def upgrade():
             sa.Column("email", sa.String(254), nullable=False, unique=True),
             sa.Column("password_hash", sa.String(255), nullable=False),
             sa.Column("is_active", sa.Boolean(), nullable=False, server_default=sa.true()),
+            sa.Column("token_version", sa.Integer(), nullable=False, server_default="0"),
             sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         )
         op.create_index("ix_users_organization_id", "users", ["organization_id"])
         op.create_index("ix_users_email", "users", ["email"])
+
+    if "token_version" not in _columns("users"):
+        with op.batch_alter_table("users") as batch:
+            batch.add_column(sa.Column("token_version", sa.Integer(), nullable=False, server_default="0"))
 
     if "organization_memberships" not in _tables():
         op.create_table(
