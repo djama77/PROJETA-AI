@@ -18,7 +18,7 @@ Définir `DATABASE_URL` vers la base utilisée par l'environnement.
 ## Migration et démarrage
 Depuis le dossier `backend`, installer les dépendances puis exécuter `alembic upgrade head` avant de démarrer l'API.
 La migration conserve les projets existants en les affectant à « Organisation historique PROJETA AI ». L'accès à ces projets doit ensuite être attribué à des comptes autorisés par un administrateur ; aucun compte historique n'est créé automatiquement.
-Pour une nouvelle base, la migration crée les tables à partir des modèles actuels.
+Pour une nouvelle base, la migration crée les tables à partir des modèles actuels. Pour attribuer un premier compte administrateur à l'organisation historique (et donc aux projets existants), définir temporairement PROJETA_BOOTSTRAP_ADMIN_EMAIL, PROJETA_BOOTSTRAP_ADMIN_NAME et PROJETA_BOOTSTRAP_ADMIN_PASSWORD, puis lancer `python scripts/provision_admin.py` depuis `backend/`. Le script peut cibler une autre organisation avec PROJETA_BOOTSTRAP_ORGANIZATION_ID. Le mot de passe n'est jamais affiché.
 
 ## Limites à traiter avant production
 - Ajouter une limitation de débit et une politique de verrouillage/temporisation sur les tentatives de connexion.
