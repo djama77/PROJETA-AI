@@ -38,10 +38,14 @@ def test_initial_migration_creates_schema_on_empty_database(tmp_path, monkeypatc
         "ai_proposals",
         "audit_events",
         "alembic_version",
+        "project_versions",
+        "project_lifecycle_events",
     }.issubset(tables)
     project_columns = {column["name"]: column for column in inspector.get_columns("projects")}
     assert project_columns["organization_id"]["nullable"] is False
     assert "created_by_user_id" in project_columns
+    assert project_columns["reference_code"]["nullable"] is False
+    assert "version_number" in project_columns
     user_columns = {column["name"] for column in inspector.get_columns("users")}
     assert "token_version" in user_columns
     with engine.connect() as connection:
@@ -87,4 +91,8 @@ def test_initial_migration_preserves_existing_project_rows(tmp_path, monkeypatch
             {"id": project.organization_id},
         ).scalar_one()
         assert org_name == "Organisation historique PROJETA AI"
+        reference_code = connection.execute(text("SELECT reference_code FROM projects WHERE id = 17")).scalar_one()
+        assert reference_code == f"PRJ-{int(project.organization_id):04d}-00000017"
+        version_count = connection.execute(text("SELECT COUNT(*) FROM project_versions WHERE project_id = 17")).scalar_one()
+        assert version_count == 1
     engine.dispose()
