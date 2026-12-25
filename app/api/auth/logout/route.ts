@@ -9,5 +9,6 @@ export async function POST() {
     path: "/",
     maxAge: 0
   });
+  response.cookies.delete("projeta_role");
   return response;
 }
