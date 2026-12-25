@@ -27,3 +27,18 @@ def test_token_signature_rejects_tampering(monkeypatch):
     parts[2] = ("A" if parts[2][0] != "A" else "B") + parts[2][1:]
     with pytest.raises(Exception):
         decode_access_token(".".join(parts))
+
+
+@pytest.mark.parametrize(
+    "encoded",
+    [
+        "pbkdf2_sha256$99999$c2FsdA==$ZGlnaWVzdA==",
+        "pbkdf2_sha256$1000001$c2FsdA==$ZGlnaWVzdA==",
+        "pbkdf2_sha256$not-a-number$c2FsdA==$ZGlnaWVzdA==",
+        "pbkdf2_sha256$310000$YQ==$Yg==",
+        "pbkdf2_sha256$310000$%%%$%%%$",
+        "unsupported$310000$c2FsdA==$ZGlnaWVzdA==",
+    ],
+)
+def test_password_verification_rejects_malformed_or_unsafe_hashes(encoded):
+    assert not verify_password("any-password", encoded)
