@@ -42,6 +42,8 @@ def test_initial_migration_creates_schema_on_empty_database(tmp_path, monkeypatc
     project_columns = {column["name"]: column for column in inspector.get_columns("projects")}
     assert project_columns["organization_id"]["nullable"] is False
     assert "created_by_user_id" in project_columns
+    user_columns = {column["name"] for column in inspector.get_columns("users")}
+    assert "token_version" in user_columns
     with engine.connect() as connection:
         count = connection.execute(text("SELECT COUNT(*) FROM organizations")).scalar_one()
         assert count == 1
