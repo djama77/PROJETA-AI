@@ -1,27 +1,17 @@
-from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import models, domain_models
-from .database import Base, engine
 from .routers.projects import router as projects_router
 from .routers.domain import router as domain_router
 from .routers.dashboard import router as dashboard_router
 from .routers.auth import router as auth_router
 
 
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Initial bootstrap for the MVP. Replace with Alembic migrations before production.
-    Base.metadata.create_all(bind=engine)
-    yield
-
-
 app = FastAPI(
     title="PROJETA AI API",
     description="API de gestion et de conception de projets.",
-    version="0.2.0",
-    lifespan=lifespan,
+    version="0.3.0",
 )
 
 app.add_middleware(
