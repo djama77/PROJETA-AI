@@ -323,3 +323,36 @@ def test_project_beyond_idea_cannot_be_physically_deleted(secured_client):
     assert moved.status_code == 200
     deleted = client.delete(f"/api/v1/projects/{project_id}", headers=headers)
     assert deleted.status_code == 409
+
+
+def test_project_transition_requires_project_manager_role(secured_client):
+    client, _token, ids = secured_client
+    with client.app.state.testing_session() as db:
+        membership = db.query(Membership).filter(Membership.user_id == ids["user_a"]).one()
+        membership.role = "viewer"
+        db.commit()
+    viewer_token = create_access_token(ids["user_a"], ids["org_a"], "admin")
+    response = client.post(
+        f"/api/v1/projects/{ids['project_a']}/transition",
+        json={"to_stage": "diagnostic", "reason": "Passage en diagnostic demandé."},
+        headers={"Authorization": f"Bearer {viewer_token}"},
+    )
+    assert response.status_code == 403
+
+
+def test_foreign_organization_cannot_read_project_version_or_lifecycle_history(secured_client):
+    client, token, ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    assert client.get(f"/api/v1/projects/{ids['project_b']}/versions", headers=headers).status_code == 404
+    assert client.get(f"/api/v1/projects/{ids['project_b']}/lifecycle", headers=headers).status_code == 404
+
+
+def test_portfolio_search_and_pagination_are_scoped_to_organization(secured_client):
+    client, token, _ids = secured_client
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.get("/api/v1/projects/portfolio?q=Projet%20A&limit=1&offset=0", headers=headers)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["total"] == 1
+    assert len(data["items"]) == 1
+    assert data["items"][0]["title"] == "Projet A"
