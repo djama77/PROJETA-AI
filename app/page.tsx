@@ -70,9 +70,14 @@ export default function Home() {
   }, [router]);
 
   async function logout() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.replace("/login");
-    router.refresh();
+    try {
+      await fetch("/api/auth/logout", { method: "POST", cache: "no-store" });
+    } finally {
+      // Always leave the protected workspace; the API route clears local cookies
+      // even when the upstream revocation service is temporarily unavailable.
+      router.replace("/login");
+      router.refresh();
+    }
   }
 
   const total = projects.length;
