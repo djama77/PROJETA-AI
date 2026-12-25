@@ -1,0 +1,67 @@
+import os
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from ..auth_schemas import LoginInput, OrganizationRegister, TokenRead, UserCreate, UserRead
+from ..database import get_db
+from ..models import Membership, Organization, User
+from ..security import create_access_token, get_current_user, hash_password, require_roles, verify_password
+
+router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+def _token_response(user: User, role: str) -> dict:
+    return {"access_token": create_access_token(user.id, user.organization_id, role), "token_type": "bearer", "expires_in": int(os.getenv("PROJETA_TOKEN_TTL_SECONDS", "3600")), "user": user, "role": role}
+
+@router.post("/register-organization", response_model=TokenRead, status_code=status.HTTP_201_CREATED)
+def register_organization(payload: OrganizationRegister, db: Session = Depends(get_db)):
+    if os.getenv("PROJETA_ALLOW_ORG_REGISTRATION", "true").lower() != "true":
+        raise HTTPException(status_code=403, detail="Création publique d'organisation désactivée")
+    email = str(payload.email).lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Cette adresse électronique est déjà utilisée")
+    try:
+        organization = Organization(name=payload.organization_name.strip())
+        db.add(organization); db.flush()
+        user = User(full_name=payload.full_name.strip(), email=email, password_hash=hash_password(payload.password.get_secret_value()), organization_id=organization.id, is_active=True)
+        db.add(user); db.flush()
+        db.add(Membership(user_id=user.id, organization_id=organization.id, role="admin", is_active=True))
+        db.commit(); db.refresh(user)
+        return _token_response(user, "admin")
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Organisation ou compte déjà existant") from exc
+
+@router.post("/login", response_model=TokenRead)
+def login(payload: LoginInput, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == str(payload.email).lower()))
+    if user is None or not user.is_active or not verify_password(payload.password.get_secret_value(), user.password_hash):
+        raise HTTPException(status_code=401, detail="Identifiants incorrects", headers={"WWW-Authenticate": "Bearer"})
+    membership = db.scalar(select(Membership).where(Membership.user_id == user.id, Membership.organization_id == user.organization_id, Membership.is_active.is_(True)))
+    if membership is None: raise HTTPException(status_code=403, detail="Aucune adhésion active")
+    return _token_response(user, membership.role)
+
+@router.get("/me", response_model=UserRead)
+def me(user: User = Depends(get_current_user)):
+    return user
+
+@router.post("/users", response_model=UserRead, status_code=status.HTTP_201_CREATED)
+def create_user(payload: UserCreate, user: User = Depends(require_roles("admin")), db: Session = Depends(get_db)):
+    email = str(payload.email).lower()
+    if db.scalar(select(User).where(User.email == email)):
+        raise HTTPException(status_code=409, detail="Cette adresse électronique est déjà utilisée")
+    try:
+        new_user = User(full_name=payload.full_name.strip(), email=email, password_hash=hash_password(payload.password.get_secret_value()), organization_id=user.organization_id, is_active=True)
+        db.add(new_user); db.flush()
+        db.add(Membership(user_id=new_user.id, organization_id=user.organization_id, role=payload.role, is_active=True))
+        db.commit(); db.refresh(new_user)
+        return new_user
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except IntegrityError as exc:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Compte déjà existant") from exc
