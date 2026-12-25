@@ -7,6 +7,7 @@ from .database import Base, engine
 from .routers.projects import router as projects_router
 from .routers.domain import router as domain_router
 from .routers.dashboard import router as dashboard_router
+from .routers.auth import router as auth_router
 
 
 @asynccontextmanager
@@ -37,6 +38,7 @@ def health():
     return {"status": "ok", "application": "PROJETA AI API"}
 
 
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(domain_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
