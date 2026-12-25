@@ -15,7 +15,7 @@ def _token_response(user: User, role: str) -> dict:
 
 @router.post("/register-organization", response_model=TokenRead, status_code=status.HTTP_201_CREATED)
 def register_organization(payload: OrganizationRegister, db: Session = Depends(get_db)):
-    if os.getenv("PROJETA_ALLOW_ORG_REGISTRATION", "true").lower() != "true":
+    if os.getenv("PROJETA_ALLOW_ORG_REGISTRATION", "false").lower() != "true":
         raise HTTPException(status_code=403, detail="Création publique d'organisation désactivée")
     email = str(payload.email).lower()
     if db.scalar(select(User).where(User.email == email)):
