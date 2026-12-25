@@ -70,4 +70,4 @@ Ces transitions constituent une première règle par défaut. Les étapes et les
 - Import massif et synchronisation avec systèmes tiers.
 
 ## Statut
-Branche de travail : feat/lot3-portfolio-lifecycle-main. La fusion est conditionnée au succès de la CI et à la revue du schéma/migration et des règles métier. Aucun déploiement n'est réalisé par cette PR.
+<badge>Livré dans main</badge> PR #9 fusionnée après succès des tests backend, du typecheck et du build frontend. Commit d'intégration : dc80e01ba0fae478bf04b6895a7487a177fc8ee2. Les étapes et transitions restent à faire valider par les responsables métier avant utilisation institutionnelle. Aucun déploiement n'a été effectué.
