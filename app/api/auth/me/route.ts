@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const data = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       const response = NextResponse.json({ detail: data.detail || "Session expirée." }, { status: upstream.status });
-      if (upstream.status === 401) response.cookies.delete("projeta_session");
+      if (upstream.status === 401) { response.cookies.delete("projeta_session"); response.cookies.delete("projeta_role"); }
       return response;
     }
     return NextResponse.json({ user: data, role: request.cookies.get("projeta_role")?.value || "viewer" });
