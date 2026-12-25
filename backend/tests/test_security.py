@@ -1,0 +1,29 @@
+import os
+import pytest
+from app.security import create_access_token, decode_access_token, hash_password, verify_password
+
+def test_password_hash_is_salted_and_verifiable():
+    first = hash_password("Correct-Horse-Battery-42")
+    second = hash_password("Correct-Horse-Battery-42")
+    assert first != second
+    assert verify_password("Correct-Horse-Battery-42", first)
+    assert not verify_password("wrong-password", first)
+
+def test_password_minimum_length():
+    with pytest.raises(ValueError):
+        hash_password("short")
+
+def test_signed_access_token_round_trip(monkeypatch):
+    monkeypatch.setenv("PROJETA_SECRET_KEY", "test-secret-key-with-at-least-32-characters")
+    token = create_access_token(12, 4, "admin")
+    claims = decode_access_token(token)
+    assert claims["sub"] == "12"
+    assert claims["org"] == 4
+
+def test_token_signature_rejects_tampering(monkeypatch):
+    monkeypatch.setenv("PROJETA_SECRET_KEY", "test-secret-key-with-at-least-32-characters")
+    token = create_access_token(12, 4, "admin")
+    parts = token.split(".")
+    parts[1] = parts[1][:-1] + ("A" if parts[1][-1] != "A" else "B")
+    with pytest.raises(Exception):
+        decode_access_token(".".join(parts))
