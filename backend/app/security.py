@@ -49,10 +49,10 @@ def verify_password(password: str, encoded: str) -> bool:
 def _b64(data: bytes) -> str:
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
 
-def create_access_token(user_id: int, organization_id: int, role: str) -> str:
+def create_access_token(user_id: int, organization_id: int, role: str, token_version: int = 0) -> str:
     now = int(time.time())
     header = _b64(json.dumps({"alg": _ALGORITHM, "typ": "JWT"}, separators=(",", ":")).encode())
-    payload = _b64(json.dumps({"sub": str(user_id), "org": organization_id, "role": role, "iat": now, "exp": now + _TOKEN_TTL_SECONDS}, separators=(",", ":")).encode())
+    payload = _b64(json.dumps({"sub": str(user_id), "org": organization_id, "role": role, "ver": token_version, "iat": now, "exp": now + _TOKEN_TTL_SECONDS}, separators=(",", ":")).encode())
     signing_input = (header + "." + payload).encode("ascii")
     signature = _b64(hmac.new(_secret(), signing_input, hashlib.sha256).digest())
     return header + "." + payload + "." + signature
@@ -76,7 +76,7 @@ def get_current_user(credentials: HTTPAuthorizationCredentials | None = Depends(
         raise HTTPException(status_code=401, detail="Authentification requise", headers={"WWW-Authenticate": "Bearer"})
     claims = decode_access_token(credentials.credentials)
     user = db.scalar(select(User).where(User.id == int(claims["sub"]), User.is_active.is_(True)))
-    if user is None or user.organization_id != int(claims["org"]):
+    if user is None or user.organization_id != int(claims["org"]) or int(claims.get("ver", 0)) != user.token_version:
         raise HTTPException(status_code=401, detail="Compte inactif ou jeton non valide", headers={"WWW-Authenticate": "Bearer"})
     membership = db.scalar(select(Membership).where(Membership.user_id == user.id, Membership.organization_id == user.organization_id, Membership.is_active.is_(True)))
     if membership is None: raise HTTPException(status_code=403, detail="Aucune adhésion active à cette organisation")
