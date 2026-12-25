@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       if (upstream.status === 401) response.cookies.delete("projeta_session");
       return response;
     }
-    return NextResponse.json({ user: data });
+    return NextResponse.json({ user: data, role: request.cookies.get("projeta_role")?.value || "viewer" });
   } catch {
     return NextResponse.json({ detail: "Le serveur PROJETA AI est indisponible." }, { status: 503 });
   }
