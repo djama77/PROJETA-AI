@@ -1,0 +1,35 @@
+# Lot 2 — Connexion du frontend à l'authentification
+
+## Portée livrée
+- Page de connexion en français à l'adresse `/login`.
+- Appels serveur Next.js vers l'API FastAPI : `/api/auth/login`, `/api/auth/me` et `/api/auth/logout`.
+- Jeton d'accès conservé dans un cookie `HttpOnly`, `SameSite=Lax`, `Secure` en production ; aucun jeton n'est exposé au JavaScript du navigateur.
+- Protection des pages `/` et `/documents` par middleware ; les routes API vérifient ensuite le jeton auprès du backend.
+- Affichage du compte connecté et bouton de déconnexion.
+- Liste des projets chargée depuis l'API de l'organisation ; création d'un projet persistée via le backend.
+- Bouton de création affiché aux rôles administrateur, chef de projet et éditeur. Le backend reste l'autorité qui vérifie les permissions.
+- Suppression des projets fictifs initiaux du tableau de bord.
+
+## Configuration
+Dans l'environnement du frontend, définir `PROJETA_API_URL` vers l'URL privée du serveur FastAPI, sans suffixe `/api/v1`. Exemple local : `http://127.0.0.1:8000`.
+Le backend doit être configuré avec `PROJETA_SECRET_KEY`, sa base de données migrée avec `alembic upgrade head`, puis un compte administrateur doit être provisionné selon `backend/SECURITY.md`.
+Le fichier `.env.example` documente les variables ; il ne contient aucune vraie clé.
+
+## Parcours de test manuel
+1. Ouvrir `/login` sans cookie : le formulaire s'affiche.
+2. Essayer un mot de passe incorrect : un message d'erreur doit s'afficher.
+3. Se connecter avec un compte actif : redirection vers le tableau de bord.
+4. Vérifier le nom et l'adresse du compte.
+5. Créer un projet avec un rôle autorisé : il doit être sauvegardé par l'API et apparaître après rechargement.
+6. Se déconnecter : le cookie est supprimé et les pages protégées redirigent vers `/login`.
+7. Essayer d'ouvrir `/documents` sans session : redirection vers `/login`.
+
+## Limites explicites
+- Aucun formulaire public d'inscription : les comptes sont créés par un administrateur ; l'inscription publique d'organisation reste désactivée.
+- La bibliothèque documentaire demeure une interface locale de métadonnées. Le téléversement sécurisé et le stockage serveur ne sont pas inclus dans ce lot.
+- Les modules de conception autres que la liste et la création des projets ne sont pas encore connectés.
+- Les jetons expirés sont rejetés par le backend ; l'écran redirige l'utilisateur vers la connexion au premier appel qui constate l'expiration.
+- Une protection anti-CSRF renforcée, limitation de débit et gestion de révocation des jetons restent à traiter dans les lots sécurité suivants.
+- Le comportement de bout en bout doit être testé dans l'environnement de déploiement avec une API et une base réellement configurées.
+
+Ce lot ne constitue pas une homologation de sécurité ni une autorisation d'utiliser des données sensibles en production.
