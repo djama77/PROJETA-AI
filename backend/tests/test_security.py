@@ -24,6 +24,6 @@ def test_token_signature_rejects_tampering(monkeypatch):
     monkeypatch.setenv("PROJETA_SECRET_KEY", "test-secret-key-with-at-least-32-characters")
     token = create_access_token(12, 4, "admin")
     parts = token.split(".")
-    parts[1] = parts[1][:-1] + ("A" if parts[1][-1] != "A" else "B")
+    parts[2] = ("A" if parts[2][0] != "A" else "B") + parts[2][1:]
     with pytest.raises(Exception):
         decode_access_token(".".join(parts))
