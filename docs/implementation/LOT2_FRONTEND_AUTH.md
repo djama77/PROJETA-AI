@@ -29,7 +29,7 @@ Le fichier `.env.example` documente les variables ; il ne contient aucune vraie 
 - La bibliothèque documentaire demeure une interface locale de métadonnées. Le téléversement sécurisé et le stockage serveur ne sont pas inclus dans ce lot.
 - Les modules de conception autres que la liste et la création des projets ne sont pas encore connectés.
 - Les jetons expirés sont rejetés par le backend ; l'écran redirige l'utilisateur vers la connexion au premier appel qui constate l'expiration. Si l'API est indisponible pendant la déconnexion, les cookies locaux sont supprimés mais la révocation distante n'est pas confirmée.
-- Une protection anti-CSRF renforcée, limitation de débit et gestion de révocation des jetons restent à traiter dans les lots sécurité suivants.
+- Le cookie `SameSite=Lax` limite les envois intersites classiques ; une politique CSRF dédiée (validation stricte de l'origine et/ou jeton CSRF) reste à définir avant une exposition publique. La limitation de débit est assurée côté API pour une instance locale ; une protection partagée reste nécessaire en multi-instance.
 - Le comportement de bout en bout doit être testé dans l'environnement de déploiement avec une API et une base réellement configurées.
 
 Ce lot ne constitue pas une homologation de sécurité ni une autorisation d'utiliser des données sensibles en production.
