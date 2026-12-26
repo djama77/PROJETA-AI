@@ -221,3 +221,65 @@ def test_disaggregation_requires_indicator_dimension(monitoring_client):
         "source_reference": "Rapport trimestriel."
     })
     assert response.status_code == 422
+
+
+def test_rejected_observation_does_not_drive_indicator_progress(monitoring_client):
+    client, token, project_id, *_ = monitoring_client
+    headers = {"Authorization": f"Bearer {token}"}
+    indicator = create_indicator(client, token, project_id).json()
+    indicator_id = indicator["id"]
+    assert client.post(f"/api/v1/monitoring/indicators/{indicator_id}/validate", headers=headers).status_code == 200
+    observation = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators/{indicator_id}/observations", headers=headers, json={
+        "period_start": "2027-01-01", "period_end": "2027-03-31", "value": "30",
+        "source_reference": "Rapport transmis pour vérification."
+    })
+    assert observation.status_code == 201
+    observation_id = observation.json()["observations"][0]["id"]
+    rejected = client.post(f"/api/v1/monitoring/observations/{observation_id}/review", headers=headers, json={
+        "decision": "rejected", "comment": "Pièce justificative insuffisante."
+    })
+    assert rejected.status_code == 200
+    assert rejected.json()["progress_percent"] is None
+    assert rejected.json()["latest_verified_value"] is None
+    assert rejected.json()["observations"][0]["verification_status"] == "rejected"
+
+
+def test_foreign_organization_cannot_review_observation(monitoring_client):
+    client, token, project_id, _, _, _, foreign_token, *_ = monitoring_client
+    own_headers = {"Authorization": f"Bearer {token}"}
+    foreign_headers = {"Authorization": f"Bearer {foreign_token}"}
+    indicator = create_indicator(client, token, project_id).json()
+    indicator_id = indicator["id"]
+    assert client.post(f"/api/v1/monitoring/indicators/{indicator_id}/validate", headers=own_headers).status_code == 200
+    observation = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators/{indicator_id}/observations", headers=own_headers, json={
+        "period_start": "2027-01-01", "period_end": "2027-03-31", "value": "20",
+        "source_reference": "Rapport interne."
+    })
+    observation_id = observation.json()["observations"][0]["id"]
+    response = client.post(f"/api/v1/monitoring/observations/{observation_id}/review", headers=foreign_headers, json={
+        "decision": "verified"
+    })
+    assert response.status_code == 404
+
+
+@pytest.mark.parametrize("values", [
+    {},
+    {"femmes": "-1", "hommes": "3"},
+    {"": "2"},
+    {"   ": "2"},
+])
+def test_invalid_disaggregation_values_are_rejected(monitoring_client, values):
+    client, token, project_id, *_ = monitoring_client
+    headers = {"Authorization": f"Bearer {token}"}
+    indicator = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators", headers=headers, json={
+        "code": "IND-VAL-01", "name": "Bénéficiaires ventilés",
+        "definition": "Nombre de bénéficiaires ventilés selon une dimension définie.",
+        "unit": "personnes", "target": "20", "verification_source": "Registre vérifié.",
+        "disaggregation": "sexe"
+    }).json()
+    assert client.post(f"/api/v1/monitoring/indicators/{indicator['id']}/validate", headers=headers).status_code == 200
+    response = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators/{indicator['id']}/observations", headers=headers, json={
+        "period_start": "2027-01-01", "period_end": "2027-03-31", "value": "5",
+        "disaggregation_values": values, "source_reference": "Rapport ventilé."
+    })
+    assert response.status_code == 422
