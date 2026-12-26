@@ -23,7 +23,7 @@ Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour Postgre
 - `POST /api/v1/projects` : créer un projet.
 - `GET /api/v1/projects/{id}` : consulter un projet.
 - `PATCH /api/v1/projects/{id}` : modifier un projet.
-- `DELETE /api/v1/projects/{id}` : supprimer un projet.
+- `DELETE /api/v1/projects/{id}` : supprimer un projet.\n- `GET /api/v1/projects/{id}/diagnostic` : consulter le diagnostic, les besoins et les parties prenantes.\n- `PUT /api/v1/projects/{id}/diagnostic` : enregistrer l’espace de diagnostic.\n- `POST /api/v1/projects/{id}/diagnostic/validate` : valider le diagnostic selon les rôles autorisés.
 
 Documentation interactive : `http://localhost:8000/docs`.
 
