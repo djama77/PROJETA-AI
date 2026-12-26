@@ -1,6 +1,6 @@
 # Backend PROJETA AI
 
-Première base API du MVP, construite avec FastAPI et SQLAlchemy.
+API de gestion et de conception de projets, construite avec FastAPI, SQLAlchemy et Alembic.
 
 ## Démarrage local
 
@@ -16,17 +16,22 @@ uvicorn app.main:app --reload --port 8000
 
 Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour PostgreSQL, définir la variable `DATABASE_URL` avant le démarrage.
 
-## Endpoints initiaux
+## Endpoints principaux
 
 - `GET /health` : état de l'API.
-- `GET /api/v1/projects` : lister les projets.
-- `POST /api/v1/projects` : créer un projet.
-- `GET /api/v1/projects/{id}` : consulter un projet.
-- `PATCH /api/v1/projects/{id}` : modifier un projet.
-- `DELETE /api/v1/projects/{id}` : supprimer un projet.\n- `GET /api/v1/projects/{id}/diagnostic` : consulter le diagnostic, les besoins et les parties prenantes.\n- `PUT /api/v1/projects/{id}/diagnostic` : enregistrer l’espace de diagnostic.\n- `POST /api/v1/projects/{id}/diagnostic/validate` : valider le diagnostic selon les rôles autorisés.
+- `GET /api/v1/projects` et `POST /api/v1/projects` : portefeuille et création.
+- `GET /api/v1/projects/{id}/diagnostic` : diagnostic, besoins et parties prenantes.
+- `PUT /api/v1/projects/{id}/diagnostic` : enregistrer l'espace diagnostic.
+- `POST /api/v1/projects/{id}/diagnostic/validate` : validation humaine du diagnostic.
+- `GET /api/v1/projects/{id}/objectives` et `POST /api/v1/objectives` : objectifs.
+- `GET /api/v1/projects/{id}/results` et `POST /api/v1/projects/{id}/results` : résultats attendus.
+- `GET /api/v1/projects/{id}/logframe` et `POST /api/v1/projects/{id}/logframe` : matrice du cadre logique.
+- Les routes activités, budget, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
 
 Documentation interactive : `http://localhost:8000/docs`.
 
-## Limites et sécurité
+## Règles de sécurité et limites
 
-Cette base est un socle de développement, pas une version de production. L'authentification, les rôles, les migrations Alembic, les tests automatisés, les limites de taille, la validation de sécurité des fichiers et le stockage documentaire sécurisé restent à mettre en place. Ne pas y déposer de documents confidentiels avant leur implémentation.
+Les routes métier vérifient l'appartenance du projet à l'organisation de l'utilisateur. Les écritures sont réservées aux rôles autorisés et journalisées. Les données du diagnostic et du cadre logique restent soumises à validation humaine.
+
+Cette application demeure un prototype en développement, pas une version de production. Le stockage documentaire sécurisé, l'extraction/OCR, les exports professionnels, les tests E2E, la revue de sécurité et la préparation de sauvegardes doivent être achevés avant un pilote institutionnel. Ne pas déposer de documents confidentiels dans une instance non homologuée.
