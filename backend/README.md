@@ -34,6 +34,11 @@ Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour Postgre
 - `POST /api/v1/projects/{id}/budget/expenditures` : saisir une dépense non vérifiée.
 - `POST /api/v1/budget/lines/{id}/validate` : valider une ligne budgétaire par un rôle habilité.
 - `POST /api/v1/budget/expenditures/{id}/review` : vérifier ou rejeter une dépense.
+- `GET /api/v1/projects/{id}/monitoring` : tableau de bord des indicateurs et observations.
+- `POST /api/v1/projects/{id}/monitoring/indicators` : créer un indicateur lié à un résultat ou au cadre logique.
+- `POST /api/v1/monitoring/indicators/{id}/validate` : valider un indicateur.
+- `POST /api/v1/projects/{id}/monitoring/indicators/{indicator_id}/observations` : enregistrer une valeur observée.
+- `POST /api/v1/monitoring/observations/{id}/review` : vérifier ou rejeter une observation.
 - Les routes activités, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
 
 Documentation interactive : `http://localhost:8000/docs`.
