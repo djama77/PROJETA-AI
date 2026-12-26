@@ -23,6 +23,7 @@ export default function BudgetPage() {
   const [activities, setActivities] = useState<Activity[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [reviewingId, setReviewingId] = useState<number | null>(null);
   const [notice, setNotice] = useState("");
   const [kind, setKind] = useState("line");
   const [line, setLine] = useState({ activity_id: "", code: "", category: "services", label: "", quantity: "1", unit: "unité", unit_cost: "0", currency: "DJF", period: "", funding_source: "", assumption: "", justification: "" });
@@ -69,6 +70,21 @@ export default function BudgetPage() {
       if (kind === "expenditure") setExpense({ budget_line_id: "", funding_source_id: "", reference: "", label: "", expenditure_date: new Date().toISOString().slice(0, 10), amount: "0", currency: "DJF", evidence_reference: "" });
     } catch (error) { setNotice(error instanceof Error ? error.message : "Erreur d'enregistrement."); }
     finally { setSaving(false); }
+  }
+
+  async function reviewExpenditure(expenditureId: number, decision: "verified" | "rejected") {
+    setReviewingId(expenditureId); setNotice("");
+    try {
+      const response = await fetch(`/api/budget/expenditures/${expenditureId}/review`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ decision, comment: decision === "verified" ? "Pièce justificative contrôlée par un utilisateur habilité." : "Dépense rejetée après revue." })
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Revue impossible.");
+      await load();
+      setNotice(decision === "verified" ? "Dépense vérifiée." : "Dépense rejetée.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Erreur de revue."); }
+    finally { setReviewingId(null); }
   }
 
   if (loading) return <main style={{ padding: 32, fontFamily: "Arial" }}>Chargement du budget…</main>;
@@ -130,7 +146,7 @@ export default function BudgetPage() {
 
       <section style={card}><h2 style={{ marginTop: 0 }}>Sources de financement</h2>{data.funding_sources.length === 0 ? <p style={{ color: "#718096" }}>Aucune source enregistrée.</p> : data.funding_sources.map(item => <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px solid #eef1f5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><strong>{item.name}</strong><div style={{ color: "#718096", fontSize: 12 }}>{item.source_type} · {item.status}</div></div><div style={{ textAlign: "right", fontSize: 13 }}>Acquis : {Number(item.secured_amount).toLocaleString("fr-FR")} {item.currency}<br />Attendu : {Number(item.expected_amount).toLocaleString("fr-FR")} {item.currency}</div></div>)}</section>
 
-      <section style={card}><h2 style={{ marginTop: 0 }}>Dépenses enregistrées</h2><p style={{ color: "#718096", fontSize: 13 }}>Une dépense saisie n'est pas considérée comme vérifiée. La validation par une personne habilitée est requise avant son inclusion dans les totaux de dépenses vérifiées.</p>{data.expenditures.length === 0 ? <p style={{ color: "#718096" }}>Aucune dépense enregistrée.</p> : data.expenditures.map(item => <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px solid #eef1f5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><strong>{item.reference} · {item.label}</strong><div style={{ color: "#718096", fontSize: 12 }}>{item.expenditure_date} · {item.verification_status}</div></div><strong>{Number(item.amount).toLocaleString("fr-FR")} {item.currency}</strong></div>)}</section>
+      <section style={card}><h2 style={{ marginTop: 0 }}>Dépenses enregistrées</h2><p style={{ color: "#718096", fontSize: 13 }}>Une dépense saisie n'est pas considérée comme vérifiée. La validation par une personne habilitée est requise avant son inclusion dans les totaux de dépenses vérifiées.</p>{data.expenditures.length === 0 ? <p style={{ color: "#718096" }}>Aucune dépense enregistrée.</p> : data.expenditures.map(item => <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px solid #eef1f5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><strong>{item.reference} · {item.label}</strong><div style={{ color: "#718096", fontSize: 12 }}>{item.expenditure_date} · {item.verification_status}</div></div><div style={{ display: "grid", justifyItems: "end", gap: 6 }}><strong>{Number(item.amount).toLocaleString("fr-FR")} {item.currency}</strong>{item.verification_status === "unverified" && <div style={{ display: "flex", gap: 6 }}><button disabled={reviewingId === item.id} onClick={() => reviewExpenditure(item.id, "verified")} style={{ ...primary, padding: "6px 9px", fontSize: 11 }}>Vérifier</button><button disabled={reviewingId === item.id} onClick={() => reviewExpenditure(item.id, "rejected")} style={{ ...primary, background: "#fff", color: "#a33", border: "1px solid #eccaca", padding: "6px 9px", fontSize: 11 }}>Rejeter</button></div>}</div></div>)}</section>
 
       <div style={{ display: "flex", gap: 10, marginBottom: 40, flexWrap: "wrap" }}><button onClick={() => router.push(`/projects/${id}/planning`)} style={{ ...primary, background: "#fff", color: "#5142a8", border: "1px solid #ddd8f5" }}>← Planification WBS/Gantt</button><button onClick={() => router.push("/")} style={{ ...primary, background: "#fff", color: "#5142a8", border: "1px solid #ddd8f5" }}>Retour au portefeuille</button></div>
     </div>
