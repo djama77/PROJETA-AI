@@ -45,6 +45,8 @@ def test_initial_migration_creates_schema_on_empty_database(tmp_path, monkeypatc
         "project_needs",
         "project_results",
         "logframe_entries",
+        "project_tasks",
+        "task_dependencies",
     }.issubset(tables)
     project_columns = {column["name"]: column for column in inspector.get_columns("projects")}
     assert project_columns["organization_id"]["nullable"] is False

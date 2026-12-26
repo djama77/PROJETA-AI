@@ -25,7 +25,7 @@ Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour Postgre
 - `POST /api/v1/projects/{id}/diagnostic/validate` : validation humaine du diagnostic.
 - `GET /api/v1/projects/{id}/objectives` et `POST /api/v1/objectives` : objectifs.
 - `GET /api/v1/projects/{id}/results` et `POST /api/v1/projects/{id}/results` : résultats attendus.
-- `GET /api/v1/projects/{id}/logframe` et `POST /api/v1/projects/{id}/logframe` : matrice du cadre logique.
+- `GET /api/v1/projects/{id}/logframe` et `POST /api/v1/projects/{id}/logframe` : matrice du cadre logique.\n- `GET /api/v1/projects/{id}/tasks` et `POST /api/v1/projects/{id}/tasks` : tâches et décomposition WBS.\n- `GET /api/v1/projects/{id}/dependencies` et `POST /api/v1/projects/{id}/dependencies` : dépendances entre tâches.\n- `GET /api/v1/projects/{id}/gantt` : données du calendrier Gantt et bornes de planification.
 - Les routes activités, budget, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
 
 Documentation interactive : `http://localhost:8000/docs`.
