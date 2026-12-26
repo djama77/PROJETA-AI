@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import models, domain_models, diagnostic_models, results_models, planning_models, budget_models
+from . import models, domain_models, diagnostic_models, results_models, planning_models, budget_models, monitoring_models
 from .routers.projects import router as projects_router
 from .routers.domain import router as domain_router
 from .routers.dashboard import router as dashboard_router
