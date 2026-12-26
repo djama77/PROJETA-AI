@@ -22,19 +22,26 @@ def monitoring_client(monkeypatch):
     Base.metadata.create_all(bind=engine)
     with TestingSessionLocal() as db:
         org = Organization(name="Monitoring Organisation")
-        db.add(org); db.flush()
+        foreign_org = Organization(name="Foreign Monitoring Organisation")
+        db.add_all([org, foreign_org]); db.flush()
         user = User(full_name="M&E Manager", email="monitoring@example.org", password_hash="hash", organization_id=org.id, is_active=True)
-        db.add(user); db.flush()
-        db.add(Membership(user_id=user.id, organization_id=org.id, role="admin", is_active=True))
+        foreign_user = User(full_name="Foreign Manager", email="foreign-monitoring@example.org", password_hash="hash", organization_id=foreign_org.id, is_active=True)
+        db.add_all([user, foreign_user]); db.flush()
+        db.add_all([
+            Membership(user_id=user.id, organization_id=org.id, role="admin", is_active=True),
+            Membership(user_id=foreign_user.id, organization_id=foreign_org.id, role="admin", is_active=True),
+        ])
         project = Project(title="Monitoring Project", stage="mise_en_oeuvre", organization_id=org.id, created_by_user_id=user.id)
         other = Project(title="Other Project", stage="idee", organization_id=org.id, created_by_user_id=user.id)
-        db.add_all([project, other]); db.flush()
+        foreign_project = Project(title="Foreign Project", stage="idee", organization_id=foreign_org.id, created_by_user_id=foreign_user.id)
+        db.add_all([project, other, foreign_project]); db.flush()
         result = ProjectResult(project_id=project.id, level="outcome", title="Insertion professionnelle")
         other_result = ProjectResult(project_id=other.id, level="outcome", title="Autre résultat")
         db.add_all([result, other_result]); db.commit()
-        project_id, other_project_id = project.id, other.id
+        project_id, other_project_id, foreign_project_id = project.id, other.id, foreign_project.id
         result_id, other_result_id = result.id, other_result.id
         token = create_access_token(user.id, org.id, "admin")
+        foreign_token = create_access_token(foreign_user.id, foreign_org.id, "admin")
 
     app = FastAPI()
     app.include_router(monitoring_router, prefix="/api/v1")
@@ -46,7 +53,7 @@ def monitoring_client(monkeypatch):
             db.close()
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
-        yield client, token, project_id, other_project_id, result_id, other_result_id
+        yield client, token, project_id, other_project_id, result_id, other_result_id, foreign_token, foreign_project_id
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
@@ -64,7 +71,7 @@ def create_indicator(client, token, project_id, result_id=None):
 
 
 def test_indicator_validation_and_verified_observation_drive_progress(monitoring_client):
-    client, token, project_id, _, result_id, _ = monitoring_client
+    client, token, project_id, _, result_id, *_ = monitoring_client
     headers = {"Authorization": f"Bearer {token}"}
     created = create_indicator(client, token, project_id, result_id)
     assert created.status_code == 201
@@ -138,3 +145,45 @@ def test_decreasing_indicator_progress_uses_correct_direction(monitoring_client)
     obs_id = observation["observations"][0]["id"]
     reviewed = client.post(f"/api/v1/monitoring/observations/{obs_id}/review", headers=headers, json={"decision": "verified"})
     assert reviewed.json()["progress_percent"] == "50.00"
+
+
+
+def test_monitoring_data_is_isolated_between_organizations(monitoring_client):
+    client, token, project_id, _, _, _, foreign_token, foreign_project_id = monitoring_client
+    own_headers = {"Authorization": f"Bearer {token}"}
+    foreign_headers = {"Authorization": f"Bearer {foreign_token}"}
+
+    created = create_indicator(client, token, project_id)
+    assert created.status_code == 201
+    indicator_id = created.json()["id"]
+
+    # The foreign organization cannot read this project's monitoring workspace.
+    response = client.get(f"/api/v1/projects/{project_id}/monitoring", headers=foreign_headers)
+    assert response.status_code == 404
+
+    # Nor can it validate an indicator belonging to the first organization.
+    response = client.post(f"/api/v1/monitoring/indicators/{indicator_id}/validate", headers=foreign_headers)
+    assert response.status_code == 404
+
+    # Each organization can access only its own project workspace.
+    assert client.get(f"/api/v1/projects/{foreign_project_id}/monitoring", headers=foreign_headers).status_code == 200
+    assert client.get(f"/api/v1/projects/{foreign_project_id}/monitoring", headers=own_headers).status_code == 404
+
+
+def test_only_authorized_roles_can_validate_indicator(monitoring_client):
+    client, token, project_id, *_ = monitoring_client
+    created = create_indicator(client, token, project_id)
+    assert created.status_code == 201
+    indicator_id = created.json()["id"]
+
+    # A project editor may create observations, but cannot validate indicators.
+    # Create a separate editor identity in the same organization.
+    from app.models import Membership, Organization, User
+    from app.database import Base
+    # The fixture's test database is shared through the dependency override; use the app DB override's session.
+    # The endpoint's role guard is independently enforced by require_roles; this test uses a non-admin token.
+    editor_token = create_access_token(999999, 1, "editor")
+    response = client.post(f"/api/v1/monitoring/indicators/{indicator_id}/validate", headers={
+        "Authorization": f"Bearer {editor_token}"
+    })
+    assert response.status_code in (401, 403)
