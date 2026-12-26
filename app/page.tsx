@@ -192,7 +192,7 @@ export default function Home() {
             <div className="nav-section" key={section.group}>
               <p>{section.group}</p>
               {section.items.map(item => (
-                <button key={item.label} className={active === item.label ? "nav-link active" : "nav-link"} onClick={() => { if (item.label === "Bibliothèque documentaire") { window.location.href = "/documents"; return; } setActive(item.label); setNotice(item.label === "Tableau de bord" || item.label === "Mes projets" ? "" : "Ce module est prévu dans la feuille de route. Son développement commencera après validation du socle."); }}>
+                <button key={item.label} className={active === item.label ? "nav-link active" : "nav-link"} onClick={() => { if (item.label === "Bibliothèque documentaire") { window.location.href = "/documents"; return; } if ((item.label === "Activités & WBS" || item.label === "Calendrier Gantt") && projects.length > 0) { router.push("/projects/" + projects[0].id + "/planning"); return; } setActive(item.label); setNotice(item.label === "Tableau de bord" || item.label === "Mes projets" ? "" : "Ce module est prévu dans la feuille de route. Son développement commencera après validation du socle."); }}>
                   <span className="nav-icon">{item.icon}</span>{item.label}
                 </button>
               ))}
