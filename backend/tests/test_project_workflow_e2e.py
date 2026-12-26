@@ -36,8 +36,8 @@ def project_workflow_client(monkeypatch):
         token = create_access_token(user.id, org.id, "admin")
 
     app = FastAPI()
-    for router in (projects_router, domain_router, diagnostic_router, results_router,
-                   planning_router, budget_router, monitoring_router):
+    for router in (projects_router, diagnostic_router, results_router, planning_router,
+                   budget_router, domain_router, monitoring_router):
         app.include_router(router, prefix="/api/v1")
 
     def override_get_db():
