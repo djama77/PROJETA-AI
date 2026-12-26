@@ -93,6 +93,13 @@ def create_dependency(
         raise HTTPException(status_code=422, detail="Une tâche ne peut pas dépendre d'elle-même.")
     ensure_task(db, payload.predecessor_task_id, project_id)
     ensure_task(db, payload.successor_task_id, project_id)
+    existing = db.scalar(select(TaskDependency).where(
+        TaskDependency.project_id == project_id,
+        TaskDependency.predecessor_task_id == payload.predecessor_task_id,
+        TaskDependency.successor_task_id == payload.successor_task_id,
+    ))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Cette dépendance existe déjà.")
     if dependency_path_exists(db, project_id, payload.successor_task_id, payload.predecessor_task_id):
         raise HTTPException(status_code=409, detail="Cette dépendance créerait un cycle dans le réseau de tâches.")
     item = TaskDependency(project_id=project_id, **payload.model_dump())
