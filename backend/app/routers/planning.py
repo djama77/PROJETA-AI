@@ -62,9 +62,7 @@ def create_task(
 ):
     ensure_project(db, project_id, user)
     if payload.parent_task_id is not None:
-        parent = ensure_task(db, payload.parent_task_id, project_id)
-        if parent.id == payload.parent_task_id:
-            raise HTTPException(status_code=422, detail="Une tâche ne peut pas être son propre parent.")
+        ensure_task(db, payload.parent_task_id, project_id)
     item = ProjectTask(project_id=project_id, **payload.model_dump())
     db.add(item)
     db.flush()
