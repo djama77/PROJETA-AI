@@ -125,8 +125,12 @@ def create_funding_source(project_id: int, payload: FundingSourceInput,
 def create_expenditure(project_id: int, payload: ExpenditureInput,
     user: User = Depends(require_roles("admin", "project_manager", "editor")), db: Session = Depends(get_db)):
     ensure_project(db, project_id, user)
-    ensure_related(db, ProjectBudgetLine, payload.budget_line_id, project_id, "La ligne budgétaire")
-    ensure_related(db, ProjectFundingSource, payload.funding_source_id, project_id, "La source de financement")
+    budget_line = ensure_related(db, ProjectBudgetLine, payload.budget_line_id, project_id, "La ligne budgétaire")
+    funding_source = ensure_related(db, ProjectFundingSource, payload.funding_source_id, project_id, "La source de financement")
+    if budget_line is not None and budget_line.currency != payload.currency:
+        raise HTTPException(status_code=422, detail="La devise de la dépense doit correspondre à celle de la ligne budgétaire.")
+    if funding_source is not None and funding_source.currency != payload.currency:
+        raise HTTPException(status_code=422, detail="La devise de la dépense doit correspondre à celle de la source de financement.")
     item = ProjectExpenditure(project_id=project_id, created_by_user_id=user.id, **payload.model_dump())
     db.add(item); db.flush()
     record(db, project_id, "expenditure", item.id, "submitted_for_review", user.email, "Dépense enregistrée comme non vérifiée.")
