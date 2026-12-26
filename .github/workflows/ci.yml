@@ -9,6 +9,22 @@ on:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: projeta_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d projeta_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/projeta_test
     defaults:
       run:
         working-directory: backend
@@ -19,6 +35,10 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: pip install pytest httpx
+      - name: Apply all Alembic migrations on PostgreSQL
+        run: alembic upgrade head
+      - name: Confirm PostgreSQL migration head
+        run: alembic current
       - run: PYTHONPATH=. pytest -q
 
   frontend:
