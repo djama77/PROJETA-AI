@@ -91,6 +91,12 @@ def test_budget_line_uses_decimal_and_financing_totals(budget_client):
     assert reviewed.status_code == 200
     after_review = client.get(f"/api/v1/projects/{project_id}/budget", headers=headers).json()
     assert after_review["totals_by_currency"]["DJF"]["spent_verified"] == "100.00"
+    variance = after_review["budget_variance_by_currency"]["DJF"]
+    assert variance["planned"] == "300.75"
+    assert variance["spent_verified"] == "100.00"
+    assert variance["remaining_vs_verified_spend"] == "200.75"
+    assert variance["execution_rate_percent"] == "33.25"
+    assert variance["spent_unverified"] == "0.00"
 
 
 def test_budget_rejects_funding_above_expected(budget_client):
@@ -143,3 +149,28 @@ def test_expenditure_currency_must_match_related_records(budget_client):
         "expenditure_date": "2027-01-15", "amount": "10", "currency": "USD"
     })
     assert response.status_code == 422
+
+
+def test_budget_variance_excludes_unverified_and_rejected_expenditures(budget_client):
+    client, token, project_id, _, activity_id, _ = budget_client
+    headers = {"Authorization": f"Bearer {token}"}
+    line = client.post(f"/api/v1/projects/{project_id}/budget/lines", headers=headers, json={
+        "activity_id": activity_id, "label": "Matériel", "quantity": "2", "unit_cost": "100"
+    }).json()
+    verified = client.post(f"/api/v1/projects/{project_id}/budget/expenditures", headers=headers, json={
+        "budget_line_id": line["id"], "reference": "EXP-V", "label": "Achat vérifié",
+        "expenditure_date": "2027-02-01", "amount": "50", "evidence_reference": "Pièce V"
+    }).json()
+    rejected = client.post(f"/api/v1/projects/{project_id}/budget/expenditures", headers=headers, json={
+        "budget_line_id": line["id"], "reference": "EXP-R", "label": "Dépense rejetée",
+        "expenditure_date": "2027-02-02", "amount": "10", "evidence_reference": "Pièce R"
+    }).json()
+    client.post(f"/api/v1/budget/expenditures/{verified['id']}/review", headers=headers, json={"decision": "verified"})
+    client.post(f"/api/v1/budget/expenditures/{rejected['id']}/review", headers=headers, json={"decision": "rejected"})
+    result = client.get(f"/api/v1/projects/{project_id}/budget", headers=headers).json()
+    variance = result["budget_variance_by_currency"]["DJF"]
+    assert variance["planned"] == "200.00"
+    assert variance["spent_verified"] == "50.00"
+    assert variance["spent_rejected"] == "10.00"
+    assert variance["remaining_vs_verified_spend"] == "150.00"
+    assert variance["execution_rate_percent"] == "25.00"
