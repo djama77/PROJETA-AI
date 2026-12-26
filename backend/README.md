@@ -47,6 +47,10 @@ Documentation interactive : `http://localhost:8000/docs`.
 
 Les nouveaux montants sont stockés avec le type décimal SQL `NUMERIC`, pas en virgule flottante. Les montants sont conservés par devise et les dépenses non vérifiées ne sont pas incluses dans le total des dépenses vérifiées. Une dépense reste soumise à une revue humaine ; l'IA ne valide aucune dépense ni aucun financement.
 
+## Suivi-évaluation et qualité des données
+
+Les indicateurs sont rattachés au projet et peuvent être liés à un résultat ou à une ligne du cadre logique. Chaque observation comporte une période et une référence de vérification. Les valeurs sont stockées en `NUMERIC`; elles restent non vérifiées tant qu'un utilisateur habilité ne les a pas examinées. Seules les observations vérifiées alimentent la dernière valeur observée et le calcul de progression. Le taux de progression est calculé à partir de la valeur de référence, de la cible et du sens attendu; il n'est pas plafonné automatiquement à 100 %.
+
 ## Règles de sécurité et limites
 
 Les routes métier vérifient l'appartenance du projet à l'organisation de l'utilisateur. Les écritures sont réservées aux rôles autorisés et journalisées. Les données de diagnostic, du cadre logique et les dépenses restent soumises à validation humaine.
