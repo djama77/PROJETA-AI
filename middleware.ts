@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const protectedPaths = ["/", "/documents"];
+const protectedPaths = ["/", "/documents", "/projects"];
 
 export function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
@@ -17,5 +17,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/documents/:path*"]
+  matcher: ["/", "/documents/:path*", "/projects/:path*"]
 };
