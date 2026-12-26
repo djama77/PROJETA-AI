@@ -78,12 +78,34 @@ def read_budget(project_id: int, user: User = Depends(get_current_user), db: Ses
     expenditures = list(db.scalars(select(ProjectExpenditure).where(ProjectExpenditure.project_id == project_id).order_by(ProjectExpenditure.expenditure_date, ProjectExpenditure.id)).all())
     totals: dict[str, dict[str, Decimal]] = {}
     for line in lines:
-        row = totals.setdefault(line.currency, {"planned": Decimal("0"), "spent_verified": Decimal("0")})
+        row = totals.setdefault(line.currency, {
+            "planned": Decimal("0"), "spent_verified": Decimal("0"),
+            "spent_unverified": Decimal("0"), "spent_rejected": Decimal("0")
+        })
         row["planned"] += line.quantity * line.unit_cost
     for expense in expenditures:
+        row = totals.setdefault(expense.currency, {
+            "planned": Decimal("0"), "spent_verified": Decimal("0"),
+            "spent_unverified": Decimal("0"), "spent_rejected": Decimal("0")
+        })
         if expense.verification_status == "verified":
-            row = totals.setdefault(expense.currency, {"planned": Decimal("0"), "spent_verified": Decimal("0")})
             row["spent_verified"] += expense.amount
+        elif expense.verification_status == "rejected":
+            row["spent_rejected"] += expense.amount
+        else:
+            row["spent_unverified"] += expense.amount
+    budget_variance = {}
+    for currency, values in totals.items():
+        variance = values["planned"] - values["spent_verified"]
+        execution_rate = (values["spent_verified"] / values["planned"] * Decimal("100")) if values["planned"] > 0 else None
+        budget_variance[currency] = {
+            "planned": money(values["planned"]),
+            "spent_verified": money(values["spent_verified"]),
+            "spent_unverified": money(values["spent_unverified"]),
+            "spent_rejected": money(values["spent_rejected"]),
+            "remaining_vs_verified_spend": money(variance),
+            "execution_rate_percent": money(execution_rate) if execution_rate is not None else None,
+        }
     return {
         "lines": [line_view(item) for item in lines],
         "funding_sources": [funding_view(item) for item in sources],
@@ -92,6 +114,7 @@ def read_budget(project_id: int, user: User = Depends(get_current_user), db: Ses
             currency: {key: money(value) for key, value in values.items()}
             for currency, values in totals.items()
         },
+        "budget_variance_by_currency": budget_variance,
     }
 
 
