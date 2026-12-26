@@ -115,3 +115,31 @@ def test_budget_is_scoped_to_existing_project(budget_client):
         "Authorization": f"Bearer {token}"
     })
     assert response.status_code == 404
+
+
+def test_budget_line_requires_human_validation(budget_client):
+    client, token, project_id, *_ = budget_client
+    headers = {"Authorization": f"Bearer {token}"}
+    created = client.post(f"/api/v1/projects/{project_id}/budget/lines", headers=headers, json={
+        "label": "Équipement informatique", "quantity": "2", "unit_cost": "45000.00"
+    })
+    assert created.status_code == 201
+    assert created.json()["status"] == "draft"
+    validated = client.post(f"/api/v1/budget/lines/{created.json()['id']}/validate", headers=headers)
+    assert validated.status_code == 200
+    assert validated.json()["status"] == "validated"
+    repeated = client.post(f"/api/v1/budget/lines/{created.json()['id']}/validate", headers=headers)
+    assert repeated.status_code == 409
+
+
+def test_expenditure_currency_must_match_related_records(budget_client):
+    client, token, project_id, _, activity_id, _ = budget_client
+    headers = {"Authorization": f"Bearer {token}"}
+    line = client.post(f"/api/v1/projects/{project_id}/budget/lines", headers=headers, json={
+        "label": "Location", "activity_id": activity_id, "unit_cost": "100", "currency": "DJF"
+    }).json()
+    response = client.post(f"/api/v1/projects/{project_id}/budget/expenditures", headers=headers, json={
+        "budget_line_id": line["id"], "reference": "EXP-USD-01", "label": "Paiement",
+        "expenditure_date": "2027-01-15", "amount": "10", "currency": "USD"
+    })
+    assert response.status_code == 422
