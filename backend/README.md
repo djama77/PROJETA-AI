@@ -32,6 +32,7 @@ Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour Postgre
 - `POST /api/v1/projects/{id}/budget/lines` : créer une ligne budgétaire.
 - `POST /api/v1/projects/{id}/budget/funding-sources` : enregistrer une source de financement.
 - `POST /api/v1/projects/{id}/budget/expenditures` : saisir une dépense non vérifiée.
+- `POST /api/v1/budget/lines/{id}/validate` : valider une ligne budgétaire par un rôle habilité.
 - `POST /api/v1/budget/expenditures/{id}/review` : vérifier ou rejeter une dépense.
 - Les routes activités, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
 
