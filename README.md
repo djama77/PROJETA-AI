@@ -2,13 +2,13 @@
 
 **Plateforme intelligente de conception, de planification et de gestion de projets**
 
-PROJETA AI est un projet indépendant visant à accompagner les utilisateurs dans la conception méthodique de projets, depuis l'identification d'un problème jusqu'à la préparation des outils de planification, de budgétisation et de suivi-évaluation.
+PROJETA AI accompagne la conception méthodique des projets, depuis l'identification d'un problème jusqu'à la préparation des outils de planification, de budgétisation et de suivi-évaluation.
 
-> **Statut :** prototype en développement. Le socle d'authentification, les rôles, l'isolation des organisations et l'espace projets sont intégrés dans `main`. Le portefeuille et le cycle de vie V3 (références, versions, transitions et historique) sont intégrés dans `main`. Les fonctions métier non encore livrées restent indiquées comme telles.
+> **Statut :** prototype fonctionnel en développement. Le socle d'authentification, les rôles, l'isolation organisationnelle, l'espace projets, le portefeuille et le cycle de vie sont intégrés. Les premiers modules métier de diagnostic, de besoins, de parties prenantes, d'objectifs, de résultats et de cadre logique sont en cours d'intégration sur des branches dédiées.
 
 ## Objectif
 
-Transformer les fondements de la gestion de projet en un parcours guidé, cohérent, traçable et vérifiable. La plateforme devra relier le diagnostic, les besoins, les parties prenantes, les objectifs, les résultats, les activités, les ressources, le calendrier, le budget, les risques et les indicateurs.
+Transformer les fondements de la gestion de projet en un parcours guidé, cohérent, traçable et vérifiable. La plateforme relie le diagnostic, les besoins, les parties prenantes, les objectifs, les résultats, les activités, les ressources, le calendrier, le budget, les risques et les indicateurs.
 
 ## Principes fondamentaux
 
@@ -19,9 +19,9 @@ Transformer les fondements de la gestion de projet en un parcours guidé, cohér
 - **Progressivité :** développer et tester les modules par étapes.
 - **Confidentialité :** ne jamais publier de données personnelles, de documents sensibles ou de secrets d'accès.
 
-## Périmètre fonctionnel envisagé
+## Périmètre fonctionnel V3
 
-1. Création et gestion des projets.
+1. Création et gestion des projets et du portefeuille.
 2. Importation, classement et analyse de documents.
 3. Diagnostic territorial, sectoriel et institutionnel.
 4. Analyse des problèmes, besoins et parties prenantes.
@@ -32,38 +32,30 @@ Transformer les fondements de la gestion de projet en un parcours guidé, cohér
 9. Analyse et suivi des risques.
 10. Gouvernance, responsabilités et matrice RACI.
 11. Suivi-évaluation et tableaux de bord.
-12. Génération de livrables professionnels.
+12. Assistance IA contrôlée et génération de livrables professionnels.
 
-## Fonctionnalités déjà intégrées dans le dépôt
+## Modules intégrés ou en cours d'intégration
 
-- Connexion et déconnexion avec révocation de session côté API.
-- Gestion des comptes, organisations et rôles, avec filtrage des données par organisation.
-- Espace de travail protégé et liste/création de projets connectées à l'API.
-- Portefeuille filtrable, références uniques, versions historisées et transitions de cycle de vie contrôlées.
-- Les modules de diagnostic, cadre logique, planification, budget, suivi-évaluation et génération documentaire restent à développer.
+- Authentification, sessions, rôles et isolation des organisations.
+- Espace de travail, portefeuille, références, versions et cycle de vie des projets.
+- Diagnostic de contexte, formulation du problème, SWOT, besoins et parties prenantes — PR #11 en brouillon.
+- Objectifs, résultats attendus et matrice du cadre logique — PR #12 en brouillon.
 
-Les fonctionnalités intégrées sont un prototype technique et ne constituent pas une homologation de sécurité ou une validation de production.
+Les activités/WBS, Gantt, budget complet, risques avancés, gouvernance/RACI, suivi-évaluation, stockage documentaire, IA connectée et exports professionnels restent à développer.
 
-## Structure du dépôt
+Les modules annoncés comme intégrés sur une branche de travail ne sont pas encore réputés disponibles sur `main` avant revue et fusion.
 
-- `docs/cahier-des-charges/` : spécifications fonctionnelles et techniques.
-- `docs/architecture/` : architecture cible et décisions techniques.
-- `docs/roadmap/` : étapes de développement.
-- `examples/` : cas de démonstration non sensibles.
-- `templates/` : modèles de documents.
-- `tests/` : tests automatisés, à créer avec le code.
+## Documentation
 
-## Démarrage
-
-Consulter d'abord :
-- [Cahier des charges](docs/cahier-des-charges/CAHIER_DES_CHARGES.md)
+- [Cahier des charges initial](docs/cahier-des-charges/CAHIER_DES_CHARGES.md)
+- [Cahier des charges V2](docs/cahier-des-charges/CAHIER_DES_CHARGES_V2.md)
+- [Cahier des charges V3 intégral — Word](PROJETA_AI_Cahier_des_charges_V3_integral.docx)
 - [Architecture cible](docs/architecture/ARCHITECTURE.md)
 - [Feuille de route](docs/roadmap/ROADMAP.md)
-- [Guide de contribution](CONTRIBUTING.md)
 
 ## Cas de démonstration
 
-Un cas d'étude pourra porter sur la conception d'un projet d'accompagnement à l'insertion économique des jeunes dans la région d'Ali-Sabieh, en cohérence avec le PND ADEEG 2025–2030. Les données devront être documentées et les hypothèses clairement signalées.
+Un cas d'étude pourra porter sur la conception d'un projet d'accompagnement à l'insertion économique des jeunes dans la région d'Ali-Sabieh, en cohérence avec les politiques et documents de planification applicables. Les données devront être documentées et les hypothèses clairement signalées.
 
 ## Références d'inspiration
 
@@ -71,7 +63,7 @@ Un cas d'étude pourra porter sur la conception d'un projet d'accompagnement à 
 - [PlanExe2](https://github.com/PlanExeOrg/PlanExe2)
 - [OpenProject](https://github.com/opf/openproject)
 
-Ces dépôts servent de références d'étude. PROJETA AI doit développer sa propre identité, sa documentation et son implémentation, dans le respect des licences applicables.
+Ces dépôts servent de références d'étude. PROJETA AI développe sa propre identité, sa documentation et son implémentation, dans le respect des licences applicables.
 
 ## Licence
 
