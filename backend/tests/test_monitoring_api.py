@@ -183,3 +183,41 @@ def test_only_authorized_roles_can_validate_indicator(monitoring_client):
         "Authorization": f"Bearer {editor_token}"
     })
     assert response.status_code == 403
+
+
+def test_disaggregated_observation_is_persisted_and_returned(monitoring_client):
+    client, token, project_id, *_ = monitoring_client
+    headers = {"Authorization": f"Bearer {token}"}
+    indicator_response = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators", headers=headers, json={
+        "code": "IND-EMP-02", "name": "Insertion ventilée par sexe",
+        "definition": "Nombre de bénéficiaires insérés, ventilé par sexe.",
+        "unit": "personnes", "baseline": "0", "target": "30",
+        "direction": "increase", "frequency": "quarterly",
+        "verification_source": "Registre de suivi vérifié.",
+        "disaggregation": "sexe"
+    })
+    assert indicator_response.status_code == 201
+    indicator_id = indicator_response.json()["id"]
+    assert client.post(f"/api/v1/monitoring/indicators/{indicator_id}/validate", headers=headers).status_code == 200
+
+    observation = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators/{indicator_id}/observations", headers=headers, json={
+        "period_start": "2027-01-01", "period_end": "2027-03-31", "value": "12",
+        "disaggregation_values": {"femmes": "7", "hommes": "5"},
+        "source_reference": "Rapport trimestriel ventilé."
+    })
+    assert observation.status_code == 201
+    returned = observation.json()["observations"][0]["disaggregation_values"]
+    assert returned == {"femmes": "7", "hommes": "5"}
+
+
+def test_disaggregation_requires_indicator_dimension(monitoring_client):
+    client, token, project_id, *_ = monitoring_client
+    headers = {"Authorization": f"Bearer {token}"}
+    indicator = create_indicator(client, token, project_id).json()
+    client.post(f"/api/v1/monitoring/indicators/{indicator['id']}/validate", headers=headers)
+    response = client.post(f"/api/v1/projects/{project_id}/monitoring/indicators/{indicator['id']}/observations", headers=headers, json={
+        "period_start": "2027-01-01", "period_end": "2027-03-31", "value": "12",
+        "disaggregation_values": {"femmes": "7", "hommes": "5"},
+        "source_reference": "Rapport trimestriel."
+    })
+    assert response.status_code == 422
