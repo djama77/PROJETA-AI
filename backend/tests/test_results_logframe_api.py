@@ -9,6 +9,7 @@ from app import models, domain_models, diagnostic_models, results_models  # noqa
 from app.database import Base, get_db
 from app.models import Membership, Organization, Project, User
 from app.routers.results import router as results_router
+from app.routers.domain import router as domain_router
 from app.security import create_access_token
 
 
@@ -41,6 +42,7 @@ def results_client(monkeypatch):
 
     app = FastAPI()
     app.include_router(results_router, prefix="/api/v1")
+    app.include_router(domain_router, prefix="/api/v1")
 
     def override_get_db():
         db = TestingSessionLocal()
