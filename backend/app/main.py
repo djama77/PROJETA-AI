@@ -35,10 +35,10 @@ def health():
 
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
-app.include_router(domain_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(diagnostic_router, prefix="/api/v1")
 app.include_router(results_router, prefix="/api/v1")
 app.include_router(planning_router, prefix="/api/v1")
 app.include_router(budget_router, prefix="/api/v1")
+app.include_router(domain_router, prefix="/api/v1")
 app.include_router(monitoring_router, prefix="/api/v1")
