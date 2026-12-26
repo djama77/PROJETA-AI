@@ -1,6 +1,6 @@
-import "./diagnostic.css";
-
 "use client";
+
+import "./diagnostic.css";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
