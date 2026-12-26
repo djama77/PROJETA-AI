@@ -128,3 +128,31 @@ def test_duplicate_dependency_is_rejected(planning_client):
     payload = {"predecessor_task_id": a, "successor_task_id": b, "dependency_type": "FS"}
     assert client.post(f"/api/v1/projects/{project_id}/dependencies", json=payload, headers=headers).status_code == 201
     assert client.post(f"/api/v1/projects/{project_id}/dependencies", json=payload, headers=headers).status_code == 409
+
+
+def test_gantt_calculates_critical_path_and_slack(planning_client):
+    client, token, project_id, _ = planning_client
+    headers = {"Authorization": f"Bearer {token}"}
+    tasks = {}
+    for code, title, duration in [("A", "Diagnostic", 3), ("B", "Conception", 4), ("C", "Validation", 2), ("D", "Communication", 1)]:
+        response = client.post(f"/api/v1/projects/{project_id}/tasks", json={
+            "code": code, "title": title, "duration_days": duration
+        }, headers=headers)
+        assert response.status_code == 201
+        tasks[code] = response.json()["id"]
+
+    for pred, succ in [("A", "B"), ("B", "C")]:
+        response = client.post(f"/api/v1/projects/{project_id}/dependencies", json={
+            "predecessor_task_id": tasks[pred], "successor_task_id": tasks[succ],
+            "dependency_type": "FS", "lag_days": 0
+        }, headers=headers)
+        assert response.status_code == 201
+
+    gantt = client.get(f"/api/v1/projects/{project_id}/gantt", headers=headers)
+    assert gantt.status_code == 200
+    critical = gantt.json()["critical_path"]
+    assert critical["available"] is True
+    assert critical["project_duration_days"] == 9
+    assert set(critical["critical_task_ids"]) == {tasks["A"], tasks["B"], tasks["C"]}
+    slack = {row["task_id"]: row["slack_days"] for row in critical["tasks"]}
+    assert slack[tasks["D"]] == 8
