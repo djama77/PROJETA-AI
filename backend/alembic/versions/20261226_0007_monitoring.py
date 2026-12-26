@@ -47,6 +47,7 @@ def upgrade():
         sa.Column("period_start", sa.Date(), nullable=False),
         sa.Column("period_end", sa.Date(), nullable=False),
         sa.Column("value", sa.Numeric(18, 4), nullable=False),
+        sa.Column("disaggregation_values", sa.Text()),
         sa.Column("source_reference", sa.Text(), nullable=False),
         sa.Column("comment", sa.Text()),
         sa.Column("verification_status", sa.String(30), nullable=False, server_default="unverified"),
