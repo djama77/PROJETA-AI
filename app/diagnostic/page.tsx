@@ -1,3 +1,5 @@
+import "./diagnostic.css";
+
 "use client";
 
 import { useEffect, useState } from "react";
