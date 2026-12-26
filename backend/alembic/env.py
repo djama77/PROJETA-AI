@@ -4,7 +4,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 
 from app.database import Base
-from app import models, domain_models, diagnostic_models  # register all ORM tables
+from app import models, domain_models, diagnostic_models, results_models  # register all ORM tables
 
 config = context.config
 if config.config_file_name is not None:
