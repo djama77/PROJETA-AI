@@ -94,6 +94,20 @@ def test_create_result_and_logframe_entry(results_client):
     assert row.status_code == 201
     assert row.json()["result_id"] == result_id
 
+    other_objective = client.post("/api/v1/objectives", json={
+        "project_id": project_id,
+        "level": "specific",
+        "title": "Autre objectif distinct",
+    }, headers=headers)
+    assert other_objective.status_code == 201
+    mismatch = client.post(f"/api/v1/projects/{project_id}/logframe", json={
+        "objective_id": other_objective.json()["id"],
+        "result_id": result_id,
+        "level": "output",
+        "narrative": "Cette association doit être refusée."
+    }, headers=headers)
+    assert mismatch.status_code == 422
+
     assert len(client.get(f"/api/v1/projects/{project_id}/results", headers=headers).json()) == 1
     assert len(client.get(f"/api/v1/projects/{project_id}/logframe", headers=headers).json()) == 1
 
