@@ -1,11 +1,12 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import models, domain_models
+from . import models, domain_models, diagnostic_models
 from .routers.projects import router as projects_router
 from .routers.domain import router as domain_router
 from .routers.dashboard import router as dashboard_router
 from .routers.auth import router as auth_router
+from .routers.diagnostic import router as diagnostic_router
 
 
 app = FastAPI(
@@ -32,3 +33,4 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(domain_router, prefix="/api/v1")
 app.include_router(dashboard_router, prefix="/api/v1")
+app.include_router(diagnostic_router, prefix="/api/v1")
