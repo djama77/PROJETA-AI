@@ -24,6 +24,7 @@ class ObservationInput(BaseModel):
     period_start: date
     period_end: date
     value: Decimal
+    disaggregation_values: dict[str, Decimal] | None = None
     source_reference: str = Field(min_length=2, max_length=5000)
     comment: str | None = Field(default=None, max_length=4000)
 
@@ -31,6 +32,11 @@ class ObservationInput(BaseModel):
     def valid_period(self):
         if self.period_end < self.period_start:
             raise ValueError("La fin de période doit être postérieure au début.")
+        if self.disaggregation_values is not None:
+            if not self.disaggregation_values:
+                raise ValueError("Les valeurs désagrégées ne peuvent pas être vides.")
+            if any(not key.strip() or value < 0 for key, value in self.disaggregation_values.items()):
+                raise ValueError("Les catégories doivent être renseignées et les valeurs positives ou nulles.")
         return self
 
 
