@@ -39,7 +39,7 @@ Transformer les fondements de la gestion de projet en un parcours guidé, cohér
 - Authentification, sessions, rôles et isolation des organisations.
 - Espace de travail, portefeuille, références, versions et cycle de vie des projets.
 - Diagnostic de contexte, formulation du problème, SWOT, besoins et parties prenantes — PR #11 en brouillon.
-- Objectifs, résultats attendus et matrice du cadre logique — PR #12 en brouillon.\n- WBS, tâches, dépendances et première vue calendrier Gantt — PR #13 en brouillon.
+- Objectifs, résultats attendus et matrice du cadre logique — PR #12 en brouillon.\n- WBS, tâches, dépendances et première vue calendrier Gantt — PR #14 en brouillon.
 
 Le budget complet, risques avancés, gouvernance/RACI, suivi-évaluation, stockage documentaire, IA connectée et exports professionnels restent à développer.
 
