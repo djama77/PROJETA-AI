@@ -26,8 +26,9 @@ def planning_client(monkeypatch):
         db.add(user); db.flush()
         db.add(Membership(user_id=user.id, organization_id=org.id, role="admin", is_active=True))
         project = Project(title="Planning Project", stage="idee", organization_id=org.id, created_by_user_id=user.id)
-        db.add(project); db.commit()
-        project_id = project.id
+        other_project = Project(title="Other Planning Project", stage="idee", organization_id=org.id, created_by_user_id=user.id)
+        db.add_all([project, other_project]); db.commit()
+        project_id, other_project_id = project.id, other_project.id
         token = create_access_token(user.id, org.id, "admin")
 
     app = FastAPI()
@@ -38,14 +39,14 @@ def planning_client(monkeypatch):
         finally: db.close()
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
-        yield client, token, project_id
+        yield client, token, project_id, other_project_id
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
 
 
 def test_create_wbs_tasks_and_gantt_summary(planning_client):
-    client, token, project_id = planning_client
+    client, token, project_id, _ = planning_client
     headers = {"Authorization": f"Bearer {token}"}
     parent = client.post(f"/api/v1/projects/{project_id}/tasks", json={
         "code": "1", "title": "Préparation du projet", "start_date": "2027-01-01", "end_date": "2027-01-10"
@@ -64,7 +65,7 @@ def test_create_wbs_tasks_and_gantt_summary(planning_client):
 
 
 def test_dependencies_reject_self_links_and_cycles(planning_client):
-    client, token, project_id = planning_client
+    client, token, project_id, _ = planning_client
     headers = {"Authorization": f"Bearer {token}"}
     tasks = []
     for title in ["Tâche A", "Tâche B", "Tâche C"]:
@@ -97,3 +98,33 @@ def test_task_dates_are_validated(planning_client):
         "title": "Dates incohérentes", "start_date": "2027-02-10", "end_date": "2027-02-01"
     }, headers=headers)
     assert response.status_code == 422
+
+def test_task_and_dependency_relationships_stay_inside_the_project(planning_client):
+    client, token, project_id, other_project_id = planning_client
+    headers = {"Authorization": f"Bearer {token}"}
+    own = client.post(f"/api/v1/projects/{project_id}/tasks", json={"title": "Tâche projet A"}, headers=headers)
+    other = client.post(f"/api/v1/projects/{other_project_id}/tasks", json={"title": "Tâche projet B"}, headers=headers)
+    assert own.status_code == 201
+    assert other.status_code == 201
+    response = client.post(f"/api/v1/projects/{project_id}/dependencies", json={
+        "predecessor_task_id": own.json()["id"], "successor_task_id": other.json()["id"]
+    }, headers=headers)
+    assert response.status_code == 422
+
+def test_duplicate_wbs_code_is_rejected(planning_client):
+    client, token, project_id, _ = planning_client
+    headers = {"Authorization": f"Bearer {token}"}
+    payload = {"code": "2.1", "title": "Première tâche"}
+    first = client.post(f"/api/v1/projects/{project_id}/tasks", json=payload, headers=headers)
+    second = client.post(f"/api/v1/projects/{project_id}/tasks", json={**payload, "title": "Deuxième tâche"}, headers=headers)
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+def test_duplicate_dependency_is_rejected(planning_client):
+    client, token, project_id, _ = planning_client
+    headers = {"Authorization": f"Bearer {token}"}
+    a = client.post(f"/api/v1/projects/{project_id}/tasks", json={"title": "Tâche source"}, headers=headers).json()["id"]
+    b = client.post(f"/api/v1/projects/{project_id}/tasks", json={"title": "Tâche cible"}, headers=headers).json()["id"]
+    payload = {"predecessor_task_id": a, "successor_task_id": b, "dependency_type": "FS"}
+    assert client.post(f"/api/v1/projects/{project_id}/dependencies", json=payload, headers=headers).status_code == 201
+    assert client.post(f"/api/v1/projects/{project_id}/dependencies", json=payload, headers=headers).status_code == 409
