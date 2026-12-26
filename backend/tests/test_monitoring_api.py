@@ -25,10 +25,12 @@ def monitoring_client(monkeypatch):
         foreign_org = Organization(name="Foreign Monitoring Organisation")
         db.add_all([org, foreign_org]); db.flush()
         user = User(full_name="M&E Manager", email="monitoring@example.org", password_hash="hash", organization_id=org.id, is_active=True)
+        editor_user = User(full_name="Project Editor", email="editor-monitoring@example.org", password_hash="hash", organization_id=org.id, is_active=True)
         foreign_user = User(full_name="Foreign Manager", email="foreign-monitoring@example.org", password_hash="hash", organization_id=foreign_org.id, is_active=True)
-        db.add_all([user, foreign_user]); db.flush()
+        db.add_all([user, editor_user, foreign_user]); db.flush()
         db.add_all([
             Membership(user_id=user.id, organization_id=org.id, role="admin", is_active=True),
+            Membership(user_id=editor_user.id, organization_id=org.id, role="editor", is_active=True),
             Membership(user_id=foreign_user.id, organization_id=foreign_org.id, role="admin", is_active=True),
         ])
         project = Project(title="Monitoring Project", stage="mise_en_oeuvre", organization_id=org.id, created_by_user_id=user.id)
@@ -41,6 +43,7 @@ def monitoring_client(monkeypatch):
         project_id, other_project_id, foreign_project_id = project.id, other.id, foreign_project.id
         result_id, other_result_id = result.id, other_result.id
         token = create_access_token(user.id, org.id, "admin")
+        editor_token = create_access_token(editor_user.id, org.id, "editor")
         foreign_token = create_access_token(foreign_user.id, foreign_org.id, "admin")
 
     app = FastAPI()
@@ -53,7 +56,7 @@ def monitoring_client(monkeypatch):
             db.close()
     app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as client:
-        yield client, token, project_id, other_project_id, result_id, other_result_id, foreign_token, foreign_project_id
+        yield client, token, project_id, other_project_id, result_id, other_result_id, foreign_token, foreign_project_id, editor_token
     app.dependency_overrides.clear()
     Base.metadata.drop_all(bind=engine)
     engine.dispose()
@@ -171,19 +174,12 @@ def test_monitoring_data_is_isolated_between_organizations(monitoring_client):
 
 
 def test_only_authorized_roles_can_validate_indicator(monitoring_client):
-    client, token, project_id, *_ = monitoring_client
+    client, token, project_id, *_rest, editor_token = monitoring_client
     created = create_indicator(client, token, project_id)
     assert created.status_code == 201
     indicator_id = created.json()["id"]
 
-    # A project editor may create observations, but cannot validate indicators.
-    # Create a separate editor identity in the same organization.
-    from app.models import Membership, Organization, User
-    from app.database import Base
-    # The fixture's test database is shared through the dependency override; use the app DB override's session.
-    # The endpoint's role guard is independently enforced by require_roles; this test uses a non-admin token.
-    editor_token = create_access_token(999999, 1, "editor")
     response = client.post(f"/api/v1/monitoring/indicators/{indicator_id}/validate", headers={
         "Authorization": f"Bearer {editor_token}"
     })
-    assert response.status_code in (401, 403)
+    assert response.status_code == 403
