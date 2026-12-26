@@ -9,7 +9,7 @@ Depuis le dossier `backend` :
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-# Windows : .venv\\Scripts\\activate
+# Windows : .venv\Scripts\activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
@@ -20,18 +20,29 @@ Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour Postgre
 
 - `GET /health` : état de l'API.
 - `GET /api/v1/projects` et `POST /api/v1/projects` : portefeuille et création.
-- `GET /api/v1/projects/{id}/diagnostic` : diagnostic, besoins et parties prenantes.
-- `PUT /api/v1/projects/{id}/diagnostic` : enregistrer l'espace diagnostic.
+- `GET /api/v1/projects/{id}/diagnostic`, `PUT /api/v1/projects/{id}/diagnostic` : diagnostic, besoins et parties prenantes.
 - `POST /api/v1/projects/{id}/diagnostic/validate` : validation humaine du diagnostic.
-- `GET /api/v1/projects/{id}/objectives` et `POST /api/v1/objectives` : objectifs.
+- `GET /api/v1/projects/{id}/objectives` : objectifs.
 - `GET /api/v1/projects/{id}/results` et `POST /api/v1/projects/{id}/results` : résultats attendus.
-- `GET /api/v1/projects/{id}/logframe` et `POST /api/v1/projects/{id}/logframe` : matrice du cadre logique.\n- `GET /api/v1/projects/{id}/tasks` et `POST /api/v1/projects/{id}/tasks` : tâches et décomposition WBS.\n- `GET /api/v1/projects/{id}/dependencies` et `POST /api/v1/projects/{id}/dependencies` : dépendances entre tâches.\n- `GET /api/v1/projects/{id}/gantt` : données du calendrier Gantt et bornes de planification.
-- Les routes activités, budget, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
+- `GET /api/v1/projects/{id}/logframe` et `POST /api/v1/projects/{id}/logframe` : matrice du cadre logique.
+- `GET /api/v1/projects/{id}/tasks`, `POST /api/v1/projects/{id}/tasks` : tâches et décomposition WBS.
+- `GET /api/v1/projects/{id}/dependencies`, `POST /api/v1/projects/{id}/dependencies` : dépendances entre tâches.
+- `GET /api/v1/projects/{id}/gantt` : synthèse du calendrier Gantt.
+- `GET /api/v1/projects/{id}/budget` : lignes, sources de financement, dépenses et totaux par devise.
+- `POST /api/v1/projects/{id}/budget/lines` : créer une ligne budgétaire.
+- `POST /api/v1/projects/{id}/budget/funding-sources` : enregistrer une source de financement.
+- `POST /api/v1/projects/{id}/budget/expenditures` : saisir une dépense non vérifiée.
+- `POST /api/v1/budget/expenditures/{id}/review` : vérifier ou rejeter une dépense.
+- Les routes activités, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
 
 Documentation interactive : `http://localhost:8000/docs`.
 
+## Budget et fiabilité financière
+
+Les nouveaux montants sont stockés avec le type décimal SQL `NUMERIC`, pas en virgule flottante. Les montants sont conservés par devise et les dépenses non vérifiées ne sont pas incluses dans le total des dépenses vérifiées. Une dépense reste soumise à une revue humaine ; l'IA ne valide aucune dépense ni aucun financement.
+
 ## Règles de sécurité et limites
 
-Les routes métier vérifient l'appartenance du projet à l'organisation de l'utilisateur. Les écritures sont réservées aux rôles autorisés et journalisées. Les données du diagnostic et du cadre logique restent soumises à validation humaine.
+Les routes métier vérifient l'appartenance du projet à l'organisation de l'utilisateur. Les écritures sont réservées aux rôles autorisés et journalisées. Les données de diagnostic, du cadre logique et les dépenses restent soumises à validation humaine.
 
 Cette application demeure un prototype en développement, pas une version de production. Le stockage documentaire sécurisé, l'extraction/OCR, les exports professionnels, les tests E2E, la revue de sécurité et la préparation de sauvegardes doivent être achevés avant un pilote institutionnel. Ne pas déposer de documents confidentiels dans une instance non homologuée.
