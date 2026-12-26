@@ -109,3 +109,17 @@ La branche `feat/lot8-monitoring-postgres` a été contrôlée sur le commit `94
 Le test intégré avait initialement révélé une collision entre l'ancienne route budget du module domaine et la route budgétaire détaillée. L'ordre d'enregistrement des routers a été corrigé, puis le test intégré a réussi.
 
 Ces résultats démontrent le passage des contrôles automatisés sur le SHA indiqué. Ils ne remplacent pas la recette métier ni le rapprochement exhaustif au document Word V3.
+
+
+## Mise à jour de recette — 26 décembre 2026
+
+La branche `feat/lot8-monitoring-postgres` est associée à la PR #19, basée sur `feat/lot7-budget-financing`. Le run CI du SHA `94100abde30bf487eafde0c36a971bb2036d3815` est terminé avec succès :
+- PostgreSQL 16 démarré comme service CI ;
+- migrations Alembic 0001 à 0007 appliquées sans erreur ;
+- révision Alembic courante confirmée ;
+- tests backend : **73 réussis, 3 avertissements** ;
+- frontend : typecheck et build réussis.
+
+La PR #17 précédente a été fermée sans fusion. La PR #19 la remplace. La branche principale reste inchangée au SHA `50b246335f135a5a5f6d9f8ea3d65a298cf3c881`.
+
+Les PR des lots 4, 5, 6 et 7 disposent également d'exécutions CI réussies sur leurs SHA de branche actuels respectifs. Ces succès CI attestent de la compilation et des tests automatisés disponibles, mais ne remplacent pas la recette métier ni la validation exhaustive contre le DOCX V3.
