@@ -63,6 +63,10 @@ def create_task(
     ensure_project(db, project_id, user)
     if payload.parent_task_id is not None:
         ensure_task(db, payload.parent_task_id, project_id)
+    if payload.code:
+        existing_code = db.scalar(select(ProjectTask).where(ProjectTask.project_id == project_id, ProjectTask.code == payload.code))
+        if existing_code is not None:
+            raise HTTPException(status_code=409, detail="Ce code WBS est déjà utilisé dans ce projet.")
     item = ProjectTask(project_id=project_id, **payload.model_dump())
     db.add(item)
     db.flush()
@@ -93,6 +97,13 @@ def create_dependency(
         raise HTTPException(status_code=422, detail="Une tâche ne peut pas dépendre d'elle-même.")
     ensure_task(db, payload.predecessor_task_id, project_id)
     ensure_task(db, payload.successor_task_id, project_id)
+    existing = db.scalar(select(TaskDependency).where(
+        TaskDependency.project_id == project_id,
+        TaskDependency.predecessor_task_id == payload.predecessor_task_id,
+        TaskDependency.successor_task_id == payload.successor_task_id,
+    ))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="Cette dépendance existe déjà.")
     existing = db.scalar(select(TaskDependency).where(
         TaskDependency.project_id == project_id,
         TaskDependency.predecessor_task_id == payload.predecessor_task_id,
