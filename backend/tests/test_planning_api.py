@@ -76,6 +76,10 @@ def test_dependencies_reject_self_links_and_cycles(planning_client):
         "predecessor_task_id": tasks[0], "successor_task_id": tasks[1], "dependency_type": "FS"
     }, headers=headers)
     assert first.status_code == 201
+    duplicate = client.post(f"/api/v1/projects/{project_id}/dependencies", json={
+        "predecessor_task_id": tasks[0], "successor_task_id": tasks[1], "dependency_type": "FS"
+    }, headers=headers)
+    assert duplicate.status_code == 409
     self_link = client.post(f"/api/v1/projects/{project_id}/dependencies", json={
         "predecessor_task_id": tasks[2], "successor_task_id": tasks[2]
     }, headers=headers)
