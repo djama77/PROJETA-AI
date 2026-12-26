@@ -96,8 +96,8 @@ export default function DiagnosticPage() {
       setProjectName(project.title);
       setCanValidate(["admin", "project_manager", "reviewer"].includes(session.role || ""));
       if (workspace.diagnostic) setDiagnostic({ ...emptyDiagnostic, ...workspace.diagnostic });
-      setStakeholders((workspace.stakeholders || []).map((item: Stakeholder) => ({ ...item })));
-      setNeeds((workspace.needs || []).map((item: Need) => ({ ...item })));
+      setStakeholders((workspace.stakeholders || []).map((item: Stakeholder) => ({ ...item, category: item.category || "", expectations: item.expectations || "", contribution: item.contribution || "", engagement_strategy: item.engagement_strategy || "" })));
+      setNeeds((workspace.needs || []).map((item: Need) => ({ ...item, description: item.description || "", target_group: item.target_group || "", evidence: item.evidence || "" })));
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Erreur de chargement.");
     } finally {
