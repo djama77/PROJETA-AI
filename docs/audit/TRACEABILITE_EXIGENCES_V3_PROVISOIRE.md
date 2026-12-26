@@ -92,3 +92,20 @@ Le document Word V3 doit être fourni dans un format lisible (DOCX téléversé 
 4. faire valider les critères d'acceptation par le responsable métier.
 
 **Conclusion :** la matrice est une base de traçabilité technique. Elle ne constitue pas encore une attestation de conformité intégrale au Word V3.
+
+
+## Résultat de recette automatisée — 26 décembre 2026
+
+La branche `feat/lot8-monitoring-postgres` a été contrôlée sur le commit `94100abde30bf487eafde0c36a971bb2036d3815` :
+
+- PostgreSQL 16 : démarrage du service et connexion réussis.
+- Alembic : migrations 0001 à 0007 appliquées avec succès.
+- Révision Alembic courante : `20261226_0007`.
+- Pytest : **73 tests réussis**, 0 échec.
+- TypeScript : réussi.
+- Build Next.js : réussi.
+- Workflow GitHub Actions : réussi.
+
+Le test intégré avait initialement révélé une collision entre l'ancienne route budget du module domaine et la route budgétaire détaillée. L'ordre d'enregistrement des routers a été corrigé, puis le test intégré a réussi.
+
+Ces résultats démontrent le passage des contrôles automatisés sur le SHA indiqué. Ils ne remplacent pas la recette métier ni le rapprochement exhaustif au document Word V3.
