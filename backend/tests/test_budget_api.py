@@ -91,6 +91,12 @@ def test_budget_line_uses_decimal_and_financing_totals(budget_client):
     assert reviewed.status_code == 200
     after_review = client.get(f"/api/v1/projects/{project_id}/budget", headers=headers).json()
     assert after_review["totals_by_currency"]["DJF"]["spent_verified"] == "100.00"
+    variance = after_review["budget_variance_by_currency"]["DJF"]
+    assert variance["planned"] == "300.75"
+    assert variance["spent_verified"] == "100.00"
+    assert variance["remaining_vs_verified_spend"] == "200.75"
+    assert variance["execution_rate_percent"] == "33.25"
+    assert variance["spent_unverified"] == "0.00"
 
 
 def test_budget_rejects_funding_above_expected(budget_client):
