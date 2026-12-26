@@ -34,7 +34,12 @@ Par défaut, l'API utilise une base SQLite locale `projeta_dev.db`. Pour Postgre
 - `POST /api/v1/projects/{id}/budget/expenditures` : saisir une dépense non vérifiée.
 - `POST /api/v1/budget/lines/{id}/validate` : valider une ligne budgétaire par un rôle habilité.
 - `POST /api/v1/budget/expenditures/{id}/review` : vérifier ou rejeter une dépense.
-- Les routes de budget et dépenses sont documentées dans OpenAPI.
+- `GET /api/v1/projects/{id}/monitoring` : tableau de bord des indicateurs et observations.
+- `POST /api/v1/projects/{id}/monitoring/indicators` : créer un indicateur lié à un résultat ou au cadre logique.
+- `POST /api/v1/monitoring/indicators/{id}/validate` : valider un indicateur.
+- `POST /api/v1/projects/{id}/monitoring/indicators/{indicator_id}/observations` : enregistrer une valeur observée.
+- `POST /api/v1/monitoring/observations/{id}/review` : vérifier ou rejeter une observation.
+- Les routes activités, indicateurs, observations, risques et audit sont documentées dans OpenAPI.
 
 Documentation interactive : `http://localhost:8000/docs`.
 
@@ -42,7 +47,9 @@ Documentation interactive : `http://localhost:8000/docs`.
 
 Les nouveaux montants sont stockés avec le type décimal SQL `NUMERIC`, pas en virgule flottante. Les montants sont conservés par devise et les dépenses non vérifiées ne sont pas incluses dans le total des dépenses vérifiées. Une dépense reste soumise à une revue humaine ; l'IA ne valide aucune dépense ni aucun financement.
 
+## Suivi-évaluation et qualité des données
 
+Les indicateurs sont rattachés au projet et peuvent être liés à un résultat ou à une ligne du cadre logique. Chaque observation comporte une période et une référence de vérification. Les valeurs sont stockées en `NUMERIC`; elles restent non vérifiées tant qu'un utilisateur habilité ne les a pas examinées. Seules les observations vérifiées alimentent la dernière valeur observée et le calcul de progression. Le taux de progression est calculé à partir de la valeur de référence, de la cible et du sens attendu; il n'est pas plafonné automatiquement à 100 %.
 
 ## Règles de sécurité et limites
 
