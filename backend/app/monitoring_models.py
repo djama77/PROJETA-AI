@@ -43,6 +43,7 @@ class IndicatorObservation(Base):
     period_start: Mapped[date] = mapped_column(Date, nullable=False)
     period_end: Mapped[date] = mapped_column(Date, nullable=False)
     value: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    disaggregation_values: Mapped[str | None] = mapped_column(Text, nullable=True)
     source_reference: Mapped[str] = mapped_column(Text, nullable=False)
     comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     verification_status: Mapped[str] = mapped_column(String(30), nullable=False, default="unverified")
