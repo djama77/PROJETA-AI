@@ -72,6 +72,18 @@ export default function BudgetPage() {
     finally { setSaving(false); }
   }
 
+  async function validateBudgetLine(lineId: number) {
+    setReviewingId(lineId); setNotice("");
+    try {
+      const response = await fetch(`/api/budget/lines/${lineId}/validate`, { method: "POST" });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.detail || "Validation impossible.");
+      await load();
+      setNotice("Ligne budgétaire validée.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Erreur de validation."); }
+    finally { setReviewingId(null); }
+  }
+
   async function reviewExpenditure(expenditureId: number, decision: "verified" | "rejected") {
     setReviewingId(expenditureId); setNotice("");
     try {
@@ -142,7 +154,7 @@ export default function BudgetPage() {
         </form>
       </section>
 
-      <section style={card}><h2 style={{ marginTop: 0 }}>Lignes budgétaires</h2>{data.lines.length === 0 ? <p style={{ color: "#718096" }}>Aucune ligne pour le moment.</p> : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Libellé", "Catégorie", "Quantité", "Coût unitaire", "Montant", "Devise", "Statut"].map(x => <th key={x} style={{ textAlign: "left", padding: 9, borderBottom: "1px solid #e6eaf1" }}>{x}</th>)}</tr></thead><tbody>{data.lines.map(item => <tr key={item.id}>{[item.label, item.category, item.quantity + " " + item.unit, item.unit_cost, item.amount, item.currency, item.status].map((v, i) => <td key={i} style={{ padding: 9, borderBottom: "1px solid #eef1f5" }}>{v}</td>)}</tr>)}</tbody></table></div>}</section>
+      <section style={card}><h2 style={{ marginTop: 0 }}>Lignes budgétaires</h2>{data.lines.length === 0 ? <p style={{ color: "#718096" }}>Aucune ligne pour le moment.</p> : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}><thead><tr>{["Libellé", "Catégorie", "Quantité", "Coût unitaire", "Montant", "Devise", "Statut"].map(x => <th key={x} style={{ textAlign: "left", padding: 9, borderBottom: "1px solid #e6eaf1" }}>{x}</th>)}<th style={{ textAlign: "left", padding: 9, borderBottom: "1px solid #e6eaf1" }}>Validation</th></tr></thead><tbody>{data.lines.map(item => <tr key={item.id}>{[item.label, item.category, item.quantity + " " + item.unit, item.unit_cost, item.amount, item.currency, item.status].map((v, i) => <td key={i} style={{ padding: 9, borderBottom: "1px solid #eef1f5" }}>{v}</td>)}<td style={{ padding: 9, borderBottom: "1px solid #eef1f5" }}>{item.status === "draft" && <button disabled={reviewingId === item.id} onClick={() => validateBudgetLine(item.id)} style={{ ...primary, padding: "6px 9px", fontSize: 11 }}>Valider</button>}</td></tr>)}</tbody></table></div>}</section>
 
       <section style={card}><h2 style={{ marginTop: 0 }}>Sources de financement</h2>{data.funding_sources.length === 0 ? <p style={{ color: "#718096" }}>Aucune source enregistrée.</p> : data.funding_sources.map(item => <div key={item.id} style={{ padding: "10px 0", borderBottom: "1px solid #eef1f5", display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}><div><strong>{item.name}</strong><div style={{ color: "#718096", fontSize: 12 }}>{item.source_type} · {item.status}</div></div><div style={{ textAlign: "right", fontSize: 13 }}>Acquis : {Number(item.secured_amount).toLocaleString("fr-FR")} {item.currency}<br />Attendu : {Number(item.expected_amount).toLocaleString("fr-FR")} {item.currency}</div></div>)}</section>
 
