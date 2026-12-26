@@ -29,6 +29,7 @@ def upgrade():
         sa.Column("status", sa.String(30), nullable=False, server_default="planned"),
         sa.Column("sort_order", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.UniqueConstraint("project_id", "code", name="uq_project_task_code"),
     )
     op.create_index("ix_project_tasks_project_id", "project_tasks", ["project_id"])
     op.create_index("ix_project_tasks_parent_task_id", "project_tasks", ["parent_task_id"])
