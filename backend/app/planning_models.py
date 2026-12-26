@@ -10,6 +10,7 @@ def utcnow():
 
 class ProjectTask(Base):
     __tablename__ = "project_tasks"
+    __table_args__ = (UniqueConstraint("project_id", "code", name="uq_project_task_code"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     project_id: Mapped[int] = mapped_column(ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True)
