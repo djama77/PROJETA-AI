@@ -106,7 +106,7 @@ def test_indicator_validation_and_verified_observation_drive_progress(monitoring
 
 
 def test_indicator_cannot_link_to_result_from_another_project(monitoring_client):
-    client, token, project_id, _, _, other_result_id = monitoring_client
+    client, token, project_id, _, _, other_result_id, *_ = monitoring_client
     response = create_indicator(client, token, project_id, other_result_id)
     assert response.status_code == 422
 
@@ -152,7 +152,7 @@ def test_decreasing_indicator_progress_uses_correct_direction(monitoring_client)
 
 
 def test_monitoring_data_is_isolated_between_organizations(monitoring_client):
-    client, token, project_id, _, _, _, foreign_token, foreign_project_id = monitoring_client
+    client, token, project_id, _, _, _, foreign_token, foreign_project_id, *_ = monitoring_client
     own_headers = {"Authorization": f"Bearer {token}"}
     foreign_headers = {"Authorization": f"Bearer {foreign_token}"}
 
