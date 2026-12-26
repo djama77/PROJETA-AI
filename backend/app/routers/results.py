@@ -37,6 +37,7 @@ def ensure_result(db: Session, result_id: int, project_id: int):
     ))
     if item is None:
         raise HTTPException(status_code=422, detail="Le résultat sélectionné n'appartient pas à ce projet.")
+    return item
 
 
 @router.get("/projects/{project_id}/results")
@@ -85,8 +86,9 @@ def create_logframe_entry(
     ensure_project(db, project_id, user)
     if payload.objective_id is not None:
         ensure_objective(db, payload.objective_id, project_id)
-    if payload.result_id is not None:
-        ensure_result(db, payload.result_id, project_id)
+    result = ensure_result(db, payload.result_id, project_id) if payload.result_id is not None else None
+    if result is not None and payload.objective_id is not None and result.objective_id not in (None, payload.objective_id):
+        raise HTTPException(status_code=422, detail="Le résultat n'est pas rattaché à l'objectif sélectionné.")
     item = LogframeEntry(project_id=project_id, **payload.model_dump())
     db.add(item)
     db.flush()
