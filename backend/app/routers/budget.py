@@ -149,3 +149,21 @@ def review_expenditure(expenditure_id: int, payload: ExpenditureReviewInput,
     record(db, item.project_id, "expenditure", item.id, payload.decision, user.email, payload.comment)
     db.commit(); db.refresh(item)
     return expenditure_view(item)
+
+
+@router.post("/budget/lines/{line_id}/validate")
+def validate_budget_line(line_id: int,
+    user: User = Depends(require_roles("admin", "reviewer")), db: Session = Depends(get_db)):
+    item = db.get(ProjectBudgetLine, line_id)
+    if item is None:
+        raise HTTPException(status_code=404, detail="Ligne budgétaire introuvable")
+    ensure_project(db, item.project_id, user)
+    if item.status != "draft":
+        raise HTTPException(status_code=409, detail="Cette ligne budgétaire n'est plus en brouillon.")
+    item.status = "validated"
+    item.validated_by_user_id = user.id
+    item.validated_at = datetime.now(timezone.utc)
+    record(db, item.project_id, "budget_line", item.id, "validated", user.email, "Ligne budgétaire validée par un utilisateur habilité.")
+    db.commit()
+    db.refresh(item)
+    return line_view(item)
