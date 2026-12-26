@@ -92,7 +92,7 @@ def test_dependencies_reject_self_links_and_cycles(planning_client):
 
 
 def test_task_dates_are_validated(planning_client):
-    client, token, project_id = planning_client
+    client, token, project_id, _ = planning_client
     headers = {"Authorization": f"Bearer {token}"}
     response = client.post(f"/api/v1/projects/{project_id}/tasks", json={
         "title": "Dates incohérentes", "start_date": "2027-02-10", "end_date": "2027-02-01"
