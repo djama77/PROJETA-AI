@@ -10,6 +10,7 @@ from .routers.diagnostic import router as diagnostic_router
 from .routers.results import router as results_router
 from .routers.planning import router as planning_router
 from .routers.budget import router as budget_router
+from .routers.monitoring import router as monitoring_router
 
 
 app = FastAPI(
