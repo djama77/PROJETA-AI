@@ -40,6 +40,9 @@ def test_initial_migration_creates_schema_on_empty_database(tmp_path, monkeypatc
         "alembic_version",
         "project_versions",
         "project_lifecycle_events",
+        "project_diagnostics",
+        "project_stakeholders",
+        "project_needs",
     }.issubset(tables)
     project_columns = {column["name"]: column for column in inspector.get_columns("projects")}
     assert project_columns["organization_id"]["nullable"] is False
