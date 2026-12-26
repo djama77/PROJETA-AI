@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import json
 from decimal import Decimal
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -53,7 +54,7 @@ def indicator_view(db: Session, item: ProjectIndicator):
         "progress_percent": str(progress.quantize(Decimal("0.01"))) if progress is not None else None,
         "observations": [{
             "id": obs.id, "period_start": obs.period_start.isoformat(), "period_end": obs.period_end.isoformat(),
-            "value": str(obs.value), "source_reference": obs.source_reference, "comment": obs.comment,
+            "value": str(obs.value), "disaggregation_values": json.loads(obs.disaggregation_values) if obs.disaggregation_values else None, "source_reference": obs.source_reference, "comment": obs.comment,
             "verification_status": obs.verification_status
         } for obs in observations]
     }
@@ -130,7 +131,14 @@ def create_observation(project_id: int, indicator_id: int, payload: ObservationI
         IndicatorObservation.period_end == payload.period_end
     )) is not None:
         raise HTTPException(status_code=409, detail="Une observation existe déjà pour cette date de clôture.")
-    item = IndicatorObservation(indicator_id=indicator_id, entered_by_user_id=user.id, **payload.model_dump())
+    if payload.disaggregation_values is not None and not indicator.disaggregation:
+        raise HTTPException(status_code=422, detail="Les valeurs désagrégées nécessitent une dimension de désagrégation définie sur l’indicateur.")
+    observation_data = payload.model_dump(exclude={"disaggregation_values"})
+    item = IndicatorObservation(
+        indicator_id=indicator_id, entered_by_user_id=user.id,
+        disaggregation_values=json.dumps({key: str(value) for key, value in (payload.disaggregation_values or {}).items()}, ensure_ascii=False) if payload.disaggregation_values is not None else None,
+        **observation_data
+    )
     db.add(item); db.flush()
     db.add(AuditEvent(project_id=project_id, entity_type="indicator_observation", entity_id=item.id,
         action="submitted_for_review", actor=user.email, details="Valeur observée enregistrée comme non vérifiée."))
