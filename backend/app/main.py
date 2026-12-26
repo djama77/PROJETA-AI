@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import models, domain_models, diagnostic_models, results_models, planning_models
+from . import models, domain_models, diagnostic_models, results_models, planning_models, budget_models
 from .routers.projects import router as projects_router
 from .routers.domain import router as domain_router
 from .routers.dashboard import router as dashboard_router
@@ -9,12 +9,13 @@ from .routers.auth import router as auth_router
 from .routers.diagnostic import router as diagnostic_router
 from .routers.results import router as results_router
 from .routers.planning import router as planning_router
+from .routers.budget import router as budget_router
 
 
 app = FastAPI(
     title="PROJETA AI API",
     description="API de gestion et de conception de projets.",
-    version="0.3.0",
+    version="0.4.0",
 )
 
 app.add_middleware(
@@ -38,3 +39,4 @@ app.include_router(dashboard_router, prefix="/api/v1")
 app.include_router(diagnostic_router, prefix="/api/v1")
 app.include_router(results_router, prefix="/api/v1")
 app.include_router(planning_router, prefix="/api/v1")
+app.include_router(budget_router, prefix="/api/v1")
