@@ -1,4 +1,5 @@
 from datetime import date
+from collections import defaultdict, deque
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -133,6 +134,82 @@ def gantt_data(project_id: int, user: User = Depends(get_current_user), db: Sess
         TaskDependency.project_id == project_id
     ).order_by(TaskDependency.id)).all())
     dated = [task for task in tasks if task.start_date and task.end_date]
+    durations = {}
+    duration_errors = []
+    for task in tasks:
+        if task.duration_days is not None:
+            durations[task.id] = task.duration_days
+        elif task.start_date and task.end_date:
+            durations[task.id] = (date.fromisoformat(task.end_date) - date.fromisoformat(task.start_date)).days + 1
+        else:
+            duration_errors.append(task.id)
+
+    critical_path = {"available": False, "reason": None, "tasks": [], "project_duration_days": None}
+    if not tasks:
+        critical_path.update({"available": True, "reason": "Aucune tâche à planifier.", "project_duration_days": 0})
+    elif duration_errors:
+        critical_path["reason"] = "Durée absente pour une ou plusieurs tâches; renseigner duration_days ou les deux dates."
+        critical_path["tasks_without_duration"] = duration_errors
+    else:
+        ids = [task.id for task in tasks]
+        successors = defaultdict(list)
+        indegree = {task_id: 0 for task_id in ids}
+        offsets = {}
+        for edge in dependencies:
+            pred, succ = edge.predecessor_task_id, edge.successor_task_id
+            pred_duration, succ_duration = durations[pred], durations[succ]
+            if edge.dependency_type == "FS":
+                offset = pred_duration + edge.lag_days
+            elif edge.dependency_type == "SS":
+                offset = edge.lag_days
+            elif edge.dependency_type == "FF":
+                offset = pred_duration - succ_duration + edge.lag_days
+            else:  # SF
+                offset = -succ_duration + edge.lag_days
+            successors[pred].append(succ)
+            indegree[succ] += 1
+            offsets[(pred, succ)] = offset
+
+        queue = deque(task_id for task_id in ids if indegree[task_id] == 0)
+        order = []
+        while queue:
+            current = queue.popleft()
+            order.append(current)
+            for nxt in successors[current]:
+                indegree[nxt] -= 1
+                if indegree[nxt] == 0:
+                    queue.append(nxt)
+        if len(order) != len(ids):
+            critical_path["reason"] = "Le réseau de dépendances contient un cycle."
+        else:
+            earliest = {task_id: 0 for task_id in ids}
+            for current in order:
+                for nxt in successors[current]:
+                    earliest[nxt] = max(earliest[nxt], earliest[current] + offsets[(current, nxt)])
+            project_duration = max(earliest[task_id] + durations[task_id] for task_id in ids)
+            latest = {task_id: project_duration - durations[task_id] for task_id in ids}
+            for current in reversed(order):
+                if successors[current]:
+                    latest[current] = min(latest[current], min(latest[nxt] - offsets[(current, nxt)] for nxt in successors[current]))
+            task_by_id = {task.id: task for task in tasks}
+            path_rows = []
+            for task_id in order:
+                slack = latest[task_id] - earliest[task_id]
+                path_rows.append({
+                    "task_id": task_id, "code": task_by_id[task_id].code,
+                    "title": task_by_id[task_id].title,
+                    "earliest_start_day": earliest[task_id] + 1,
+                    "earliest_finish_day": earliest[task_id] + durations[task_id],
+                    "latest_start_day": latest[task_id] + 1,
+                    "slack_days": slack, "is_critical": slack == 0,
+                })
+            critical_path = {
+                "available": True, "reason": None,
+                "project_duration_days": project_duration,
+                "tasks": path_rows,
+                "critical_task_ids": [row["task_id"] for row in path_rows if row["is_critical"]],
+            }
+
     return {
         "project_id": project_id,
         "tasks": tasks,
@@ -143,4 +220,5 @@ def gantt_data(project_id: int, user: User = Depends(get_current_user), db: Sess
             "dated_tasks": len(dated),
             "undated_tasks": len(tasks) - len(dated),
         },
+        "critical_path": critical_path,
     }
