@@ -82,7 +82,7 @@ def risk_payload(code="RSK-01"):
 
 
 def test_risk_register_scores_and_review_history(governance_client):
-    client, admin, *_ , project_id = governance_client
+    client, admin, editor, foreign, project_id, other_project_id, foreign_project_id, task_id, other_task_id, activity_id = governance_client
     created = client.post(f"/api/v1/projects/{project_id}/governance/risks", headers=auth(admin), json=risk_payload())
     assert created.status_code == 201
     assert created.json()["inherent_score"] == 20
@@ -125,7 +125,7 @@ def test_raci_checks_project_scope_and_single_accountable(governance_client):
 
 
 def test_decisions_require_human_validation_and_reviewer_role(governance_client):
-    client, admin, editor, *_ , project_id = governance_client
+    client, admin, editor, foreign, project_id, other_project_id, foreign_project_id, task_id, other_task_id, activity_id = governance_client
     created = client.post(f"/api/v1/projects/{project_id}/governance/decisions", headers=auth(editor), json={
         "decision_date": "2027-01-15", "subject": "Validation du calendrier opérationnel",
         "decision": "Le comité valide le calendrier sous réserve du suivi mensuel.",
