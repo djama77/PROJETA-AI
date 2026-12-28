@@ -101,7 +101,7 @@ def test_risk_register_scores_and_review_history(governance_client):
 
 
 def test_risk_codes_are_unique_and_scale_is_bounded(governance_client):
-    client, admin, *_ , project_id = governance_client
+    client, admin, editor, foreign, project_id, other_project_id, foreign_project_id, task_id, other_task_id, activity_id = governance_client
     assert client.post(f"/api/v1/projects/{project_id}/governance/risks", headers=auth(admin), json=risk_payload()).status_code == 201
     duplicate = client.post(f"/api/v1/projects/{project_id}/governance/risks", headers=auth(admin), json=risk_payload())
     assert duplicate.status_code == 409
