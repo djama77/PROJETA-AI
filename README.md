@@ -40,8 +40,11 @@ Transformer les fondements de la gestion de projet en un parcours guidé, cohér
 - Espace de travail, portefeuille, références, versions et cycle de vie des projets.
 - Diagnostic de contexte, formulation du problème, SWOT, besoins et parties prenantes — PR #11 en brouillon.
 - Objectifs, résultats attendus et matrice du cadre logique — PR #12 en brouillon.\n- WBS, tâches, dépendances et première vue calendrier Gantt — PR #14 en brouillon.
+- Budget, financements et dépenses — PR #15 en brouillon.
+- Suivi-évaluation et recette PostgreSQL — PR #19 en brouillon.
+- Registre des risques, revues, matrice RACI et journal des décisions — PR du lot 9 en préparation.
 
-Le budget complet, risques avancés, gouvernance/RACI, suivi-évaluation, stockage documentaire, IA connectée et exports professionnels restent à développer.
+Le budget, le suivi-évaluation et le premier module Risques & gouvernance sont développés sur des branches dédiées. Le stockage documentaire avancé, l'IA connectée et les exports professionnels restent à compléter.
 
 Les modules annoncés comme intégrés sur une branche de travail ne sont pas encore réputés disponibles sur `main` avant revue et fusion.
 
