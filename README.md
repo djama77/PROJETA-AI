@@ -42,7 +42,8 @@ Transformer les fondements de la gestion de projet en un parcours guidé, cohér
 - Objectifs, résultats attendus et matrice du cadre logique — PR #12 en brouillon.\n- WBS, tâches, dépendances et première vue calendrier Gantt — PR #14 en brouillon.
 - Budget, financements et dépenses — PR #15 en brouillon.
 - Suivi-évaluation et recette PostgreSQL — PR #19 en brouillon.
-- Registre des risques, revues, matrice RACI et journal des décisions — PR du lot 9 en préparation.
+- Registre des risques, revues, matrice RACI et journal des décisions — PR #20 en brouillon.
+- Bibliothèque documentaire, stockage serveur et extraction PDF/DOCX/XLSX/PPTX/TXT/CSV — lot 10 en préparation.
 
 Le budget, le suivi-évaluation et le premier module Risques & gouvernance sont développés sur des branches dédiées. Le stockage documentaire avancé, l'IA connectée et les exports professionnels restent à compléter.
 
@@ -53,6 +54,8 @@ Les modules annoncés comme intégrés sur une branche de travail ne sont pas en
 - [Cahier des charges initial](docs/cahier-des-charges/CAHIER_DES_CHARGES.md)
 - [Cahier des charges V2](docs/cahier-des-charges/CAHIER_DES_CHARGES_V2.md)
 - [Cahier des charges V3 intégral — Word](PROJETA_AI_Cahier_des_charges_V3_integral.docx)
+- [Module bibliothèque documentaire](docs/modules/bibliotheque-documentaire.md)
+- [Module risques et gouvernance](docs/modules/risques-gouvernance.md)
 - [Architecture cible](docs/architecture/ARCHITECTURE.md)
 - [Feuille de route](docs/roadmap/ROADMAP.md)
 
