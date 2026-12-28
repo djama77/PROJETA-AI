@@ -1,10 +1,29 @@
 from io import BytesIO
 from pathlib import Path
-import csv
+import zipfile
 
 
 MAX_EXTRACTED_CHARACTERS = 500_000
 MAX_PDF_PAGES = 250
+MAX_OFFICE_ARCHIVE_BYTES = 100 * 1024 * 1024
+MAX_OFFICE_ARCHIVE_ENTRIES = 2000
+
+
+def _validate_office_archive(data: bytes, extension: str):
+    required = {
+        ".docx": "word/document.xml",
+        ".xlsx": "xl/workbook.xml",
+        ".pptx": "ppt/presentation.xml",
+    }
+    with zipfile.ZipFile(BytesIO(data)) as archive:
+        entries = archive.infolist()
+        if len(entries) > MAX_OFFICE_ARCHIVE_ENTRIES:
+            raise ValueError("Too many archive entries")
+        if sum(entry.file_size for entry in entries) > MAX_OFFICE_ARCHIVE_BYTES:
+            raise ValueError("Office archive expansion limit exceeded")
+        names = {entry.filename for entry in entries}
+        if "[Content_Types].xml" not in names or required[extension] not in names:
+            raise ValueError("Invalid Office package")
 
 
 def _limit(text: str) -> str:
@@ -28,6 +47,9 @@ def extract_text(filename: str, data: bytes) -> tuple[str | None, str, str | Non
             if len(extracted.strip()) < 40:
                 return extracted, "needs_ocr", "Aucun texte exploitable détecté. Une reconnaissance OCR est nécessaire pour ce document."
             return extracted, "extracted", None
+
+        if extension in (".docx", ".xlsx", ".pptx"):
+            _validate_office_archive(data, extension)
 
         if extension == ".docx":
             from docx import Document
